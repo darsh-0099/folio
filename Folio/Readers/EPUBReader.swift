@@ -8,7 +8,9 @@ struct EPUBReader: UIViewControllerRepresentable {
     let record: LibraryBook
     let context: ModelContext
     func makeUIViewController(context: Context) -> UINavigationController {
-        UINavigationController(rootViewController: EPUBController(record: record, context: self.context))
+        let navigation = UINavigationController(rootViewController: EPUBController(record: record, context: self.context))
+        navigation.setNavigationBarHidden(true, animated: false)
+        return navigation
     }
     func updateUIViewController(_ uiViewController: UINavigationController, context: Context) {}
 }
@@ -21,14 +23,28 @@ struct EPUBReader: UIViewControllerRepresentable {
     let speech = AVSpeechSynthesizer()
     var clock: ReadingClock?
     var loading = UIActivityIndicatorView(style: .large)
+    let chrome = ReaderChrome()
     init(record: LibraryBook, context: ModelContext) { self.record = record; self.context = context; super.init(nibName: nil, bundle: nil) }
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
     override func viewDidLoad() {
-        super.viewDidLoad(); view.backgroundColor = .systemBackground
-        title = record.book?.title
-        let close = UIBarButtonItem(systemItem: .close, primaryAction: UIAction { [weak self] _ in self?.clock?.stop(); self?.dismiss(animated: true) })
-        close.accessibilityIdentifier = "reader.close"; close.accessibilityLabel = "Close book"
-        navigationItem.leftBarButtonItem = close
+        super.viewDidLoad()
+        chrome.install(in: view, title: record.book?.title ?? "Reading", close: { [weak self] in
+            self?.clock?.stop(); self?.speech.stopSpeaking(at: .immediate); self?.dismiss(animated: true)
+        }, contents: { [weak self] in self?.contents() }, appearance: { [weak self] in self?.appearance() },
+           search: { [weak self] in self?.searchPrompt() }, bookmark: { [weak self] in self?.bookmark() },
+           previous: { [weak self] in self?.turnPage(forward: false) }, next: { [weak self] in self?.turnPage(forward: true) },
+           focus: { [weak self] in self?.toggleFocus() })
+        chrome.options.menu = UIMenu(children: [
+            UIAction(title: "Hide reading controls", image: UIImage(systemName: "arrow.up.left.and.arrow.down.right")) { [weak self] _ in self?.toggleFocus() },
+            UIAction(title: "Bookmarks and notes", image: UIImage(systemName: "bookmark")) { [weak self] _ in self?.showAnnotations() },
+            UIAction(title: "Read aloud controls", image: UIImage(systemName: "speaker.wave.2")) { [weak self] _ in self?.speechControls() },
+            UIAction(title: "Mark finished", image: UIImage(systemName: "checkmark.circle")) { [weak self] _ in
+                guard let self else { return }; self.record.completed = true
+                do { try self.context.save() } catch { self.showError(error) }
+            }
+        ])
+        applyAppearance()
+        chrome.update(chapter: "Opening book…", progress: record.progress)
         loading.center = view.center; loading.autoresizingMask = [.flexibleWidth, .flexibleHeight]; view.addSubview(loading); loading.startAnimating()
         Task { await load() }
     }
@@ -43,13 +59,10 @@ struct EPUBReader: UIViewControllerRepresentable {
             let navigator = try EPUBNavigatorViewController(publication: publication, initialLocation: location, config: config, httpServer: ReaderEngine.shared.server)
             self.navigator = navigator; navigator.delegate = self
             addChild(navigator); view.addSubview(navigator.view); navigator.view.translatesAutoresizingMaskIntoConstraints = false
-            NSLayoutConstraint.activate([navigator.view.leadingAnchor.constraint(equalTo: view.leadingAnchor), navigator.view.trailingAnchor.constraint(equalTo: view.trailingAnchor), navigator.view.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor), navigator.view.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor)])
+            NSLayoutConstraint.activate([navigator.view.leadingAnchor.constraint(equalTo: view.leadingAnchor), navigator.view.trailingAnchor.constraint(equalTo: view.trailingAnchor), navigator.view.topAnchor.constraint(equalTo: chrome.header.bottomAnchor, constant: 8), navigator.view.bottomAnchor.constraint(equalTo: chrome.footer.topAnchor, constant: -8)])
             navigator.didMove(toParent: self); loading.removeFromSuperview()
-            navigationItem.rightBarButtonItems = [
-                UIBarButtonItem(image: UIImage(systemName: "textformat.size"), style: .plain, target: self, action: #selector(appearance)),
-                UIBarButtonItem(image: UIImage(systemName: "bookmark"), style: .plain, target: self, action: #selector(bookmark)),
-                UIBarButtonItem(image: UIImage(systemName: "list.bullet"), style: .plain, target: self, action: #selector(contents))]
-            navigationItem.rightBarButtonItems?.enumerated().forEach { index, item in item.accessibilityLabel = ["Reader appearance", "Bookmark this position", "Chapters, search and annotations"][index] }
+            view.bringSubviewToFront(chrome.reveal)
+            chrome.update(chapter: navigator.currentLocation?.title ?? record.book?.title ?? "Reading", progress: record.progress)
             restoreHighlights()
             clock = ReadingClock(context: context, isReading: { [weak self] in
                 guard let self else { return false }
@@ -61,6 +74,7 @@ struct EPUBReader: UIViewControllerRepresentable {
         record.locator = locator.jsonString; record.progress = min(1, max(0, locator.locations.totalProgression ?? record.progress))
         record.lastRead = Date(); if record.progress >= 0.995 { record.completed = true }
         do { try context.save() } catch { showError(error) }
+        chrome.update(chapter: locator.title ?? record.book?.title ?? "Reading", progress: record.progress)
         clock?.interact()
     }
     func navigator(_ navigator: Navigator, presentError error: NavigatorError) { showError(error) }
@@ -101,21 +115,50 @@ struct EPUBReader: UIViewControllerRepresentable {
             return Decoration(id: $0.id.uuidString, locator: locator, style: .highlight(tint: .systemYellow, isActive: false))
         }, in: "highlights")
     }
+    func applyAppearance() {
+        let prefs = ReaderSettings.preferences
+        let background = prefs.backgroundColor?.uiColor ?? .systemBackground
+        let ink = prefs.textColor?.uiColor ?? .label
+        view.backgroundColor = background
+        chrome.apply(background: background, ink: ink, dark: prefs.theme == .dark)
+        overrideUserInterfaceStyle = prefs.theme == .dark ? .dark : .light
+        navigator?.submitPreferences(prefs)
+    }
+    func toggleFocus() { chrome.toggleFocus(in: view); clock?.interact() }
+    func turnPage(forward: Bool) {
+        guard let navigator else { return }
+        Task {
+            if forward { await navigator.goForward(options: NavigatorGoOptions(animated: !UIAccessibility.isReduceMotionEnabled)) }
+            else { await navigator.goBackward(options: NavigatorGoOptions(animated: !UIAccessibility.isReduceMotionEnabled)) }
+            clock?.interact()
+        }
+    }
     @objc func appearance() {
-        let controller = UIHostingController(rootView: ReaderAppearanceSheet(changed: { [weak self] in self?.navigator?.submitPreferences(ReaderSettings.preferences) }, close: { [weak self] in self?.dismiss(animated: true) }))
+        let controller = UIHostingController(rootView: ReaderAppearanceSheet(changed: { [weak self] in self?.applyAppearance() }, close: { [weak self] in self?.dismiss(animated: true) }))
         controller.modalPresentationStyle = .pageSheet
-        controller.sheetPresentationController?.detents = [.medium(), .large()]
+        controller.sheetPresentationController?.detents = [.large()]
+        controller.sheetPresentationController?.prefersGrabberVisible = true
+        controller.sheetPresentationController?.preferredCornerRadius = 28
         presentTool(controller, animated: true)
     }
     @objc func contents() {
-        let menu = UIAlertController(title: "Reading tools", message: nil, preferredStyle: .actionSheet)
-        menu.addAction(UIAlertAction(title: "Chapters", style: .default) { [weak self] _ in self?.chapters() })
-        menu.addAction(UIAlertAction(title: "Search in book", style: .default) { [weak self] _ in self?.searchPrompt() })
-        menu.addAction(UIAlertAction(title: "Bookmarks, highlights and notes", style: .default) { [weak self] _ in self?.showAnnotations() })
-        menu.addAction(UIAlertAction(title: "Speech controls (selected text)", style: .default) { [weak self] _ in self?.speechControls() })
-        menu.addAction(UIAlertAction(title: "Mark finished", style: .default) { [weak self] _ in self?.record.completed = true; try? self?.context.save() })
-        menu.addAction(UIAlertAction(title: "Cancel", style: .cancel)); presentTool(menu, animated: true)
+        let tools = ReadingToolsSheet(select: { [weak self] action in
+            self?.dismiss(animated: true) {
+                switch action {
+                case .chapters: self?.chapters()
+                case .annotations: self?.showAnnotations()
+                case .search: self?.searchPrompt()
+                case .speech: self?.speechControls()
+                }
+            }
+        }, close: { [weak self] in self?.dismiss(animated: true) })
+        let controller = UIHostingController(rootView: tools)
+        controller.sheetPresentationController?.detents = [.medium(), .large()]
+        controller.sheetPresentationController?.prefersGrabberVisible = true
+        controller.sheetPresentationController?.preferredCornerRadius = 28
+        presentTool(controller, animated: true)
     }
+
     func chapters() {
         Task {
             guard let publication else { return }
@@ -248,5 +291,37 @@ struct AnnotationEditor: View {
                 }
                 .alert("Unable to save note", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) { Button("OK") { error = nil } } message: { Text(error ?? "") }
         }
+    }
+}
+
+struct ReadingToolsSheet: View {
+    enum Action { case chapters, annotations, search, speech }
+    let select: (Action) -> Void
+    let close: () -> Void
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 12) {
+                    tool("Chapters", subtitle: "Find your place in the book", symbol: "list.bullet", action: .chapters)
+                    tool("Bookmarks, highlights and notes", subtitle: "The passages you kept", symbol: "bookmark", action: .annotations)
+                    tool("Search in book", subtitle: "Look for a word or phrase", symbol: "magnifyingglass", action: .search)
+                    tool("Read aloud controls", subtitle: "Listen to selected text", symbol: "speaker.wave.2", action: .speech)
+                }.padding(20)
+            }.background(SwiftUI.Color(.systemGroupedBackground))
+                .navigationTitle("Your reading space").navigationBarTitleDisplayMode(.inline)
+                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done", action: close) } }
+        }.tint(SwiftUI.Color("AccentColor"))
+    }
+    private func tool(_ title: String, subtitle: String, symbol: String, action: Action) -> some View {
+        Button { select(action) } label: {
+            HStack(spacing: 16) {
+                Image(systemName: symbol).font(.title3).frame(width: 26)
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(title).font(.headline).foregroundStyle(.primary)
+                    Text(subtitle).font(.caption).foregroundStyle(.secondary)
+                }.frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
+            }.padding(18).background(SwiftUI.Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18))
+        }.buttonStyle(.plain).accessibilityLabel(title)
     }
 }

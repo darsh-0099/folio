@@ -26,6 +26,7 @@ import SwiftUI
 struct CatalogView: View {
     var discover = false
     @StateObject private var model = CatalogViewModel()
+    @Environment(\.dynamicTypeSize) private var typeSize
     let categories = ["Fiction", "Adventure", "History", "Science", "Poetry", "Philosophy"]
     var body: some View {
         NavigationStack {
@@ -33,13 +34,16 @@ struct CatalogView: View {
                 VStack(alignment: .leading, spacing: 24) {
                     if discover {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("A world between\nthe pages.").font(.system(.largeTitle, design: .serif, weight: .bold))
-                            Text("Find your next great read in the open library.").foregroundStyle(.secondary)
+                            Text("A LITTLE CURIOSITY. A GREAT BOOK.").font(.caption2.weight(.semibold)).tracking(1.8).foregroundStyle(.secondary)
+                            Text("Find a world.\nTurn a page.").font(.system(.largeTitle, design: .serif, weight: .medium))
+                            Text("Good stories, open to everyone.").foregroundStyle(.secondary)
                         }.padding(.vertical)
                         ScrollView(.horizontal, showsIndicators: false) { HStack {
                             ForEach(categories, id: \.self) { category in
                                 Button(category) { model.query = category; model.field = "subject"; Task { await model.load() } }
-                                    .buttonStyle(.bordered).tint(.accentColor)
+                                    .font(.subheadline.weight(.medium)).padding(.horizontal, 18).padding(.vertical, 11)
+                                    .background(model.query == category ? Color.accentColor : FolioStyle.surface, in: Capsule())
+                                    .foregroundStyle(model.query == category ? Color.white : Color.primary).buttonStyle(.plain)
                             }
                         } }
                         Text(model.query.isEmpty ? "Popular public-domain books" : model.query).font(.title2.bold())
@@ -58,7 +62,7 @@ struct CatalogView: View {
                         ContentUnavailableView("No books found", systemImage: "books.vertical", description: Text("Try another search or check your connection."))
                         Button("Retry") { Task { await model.load() } }
                     }
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 20)], spacing: 24) {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 240 : 128), spacing: 18)], spacing: 24) {
                         ForEach(model.books) { book in NavigationLink(value: book) { BookCard(book: book) }.buttonStyle(.plain).accessibilityIdentifier("book.\(book.id)") }
                     }
                     if model.loading { ProgressView().frame(maxWidth: .infinity) }
@@ -67,9 +71,10 @@ struct CatalogView: View {
                     Text("Open Library · Internet Archive · Project Gutenberg\nPublic-domain status varies by country. Source records contain rights information.").font(.caption).foregroundStyle(.secondary)
                 }.padding(20)
             }
-            .background(Color(.systemGroupedBackground))
+            .background(FolioStyle.canvas)
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle(discover ? "Discover" : "Search")
+            .toolbarBackground(FolioStyle.canvas, for: .navigationBar)
             .searchable(text: $model.query, prompt: "Title, author or subject")
             .onSubmit(of: .search) { Task { await model.load() } }
             .onChange(of: model.field) { if !discover { Task { await model.load() } } }
@@ -89,7 +94,7 @@ struct BookCover: View {
                 LinearGradient(colors: [Color(red: 0.12, green: 0.27, blue: 0.24), Color(red: 0.19, green: 0.38, blue: 0.34)], startPoint: .topLeading, endPoint: .bottomTrailing)
                 VStack(spacing: 12) { Image(systemName: "book.closed").font(.largeTitle); Text(book.title).font(.system(.headline, design: .serif)).multilineTextAlignment(.center).lineLimit(4) }.padding().foregroundStyle(.white)
             }
-        }.frame(maxWidth: .infinity).frame(height: height).clipShape(RoundedRectangle(cornerRadius: 10)).shadow(color: .black.opacity(0.12), radius: 6, y: 4).accessibilityHidden(true)
+        }.frame(maxWidth: .infinity).frame(height: height).clipShape(RoundedRectangle(cornerRadius: 14)).shadow(color: .black.opacity(0.10), radius: 12, y: 6).accessibilityHidden(true)
     }
 }
 struct BookCard: View {
@@ -97,9 +102,10 @@ struct BookCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             BookCover(book: book)
-            Text(book.title).font(.headline).lineLimit(2)
+            Text(book.title).font(.system(.headline, design: .serif, weight: .semibold)).lineLimit(2)
             Text(book.author.isEmpty ? "Unknown author" : book.author).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
-            Text(book.files.isEmpty ? book.origin : "\(Array(Set(book.files.map { $0.format.uppercased() })).sorted().joined(separator: " · ")) available").font(.caption).foregroundStyle(Color.accentColor)
+            Label(book.files.isEmpty ? book.origin : "Ready to download", systemImage: book.files.isEmpty ? "books.vertical" : "arrow.down.circle")
+                .font(.caption2.weight(.medium)).foregroundStyle(.secondary)
         }.frame(maxWidth: .infinity, alignment: .leading).accessibilityElement(children: .combine)
     }
 }

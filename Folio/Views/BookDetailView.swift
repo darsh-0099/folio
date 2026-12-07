@@ -15,12 +15,12 @@ struct BookDetailView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
-                BookCover(book: book).frame(maxWidth: 230).frame(maxWidth: .infinity).padding(.top)
-                Text(book.title).font(.system(.largeTitle, design: .serif, weight: .bold))
-                Text(book.author.isEmpty ? "Unknown author" : book.author).font(.title3).foregroundStyle(.secondary)
-                Text(book.availability).font(.callout).foregroundStyle(Color.accentColor)
+                BookCover(book: book, height: 250).frame(width: 170).frame(maxWidth: .infinity).padding(.top, 12).padding(.bottom, 6)
+                Text(book.title).font(.system(.title, design: .serif, weight: .semibold)).multilineTextAlignment(.center).frame(maxWidth: .infinity)
+                Text(book.author.isEmpty ? "Unknown author" : book.author).font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: .infinity)
+                Text(book.availability).font(.caption.weight(.semibold)).foregroundStyle(Color.accentColor).frame(maxWidth: .infinity)
                 if let record, record.isDownloaded {
-                    Button(record.locator != nil || record.pdfPage > 0 ? "Continue Reading" : "Read") { reader = record }.buttonStyle(.borderedProminent).controlSize(.large).accessibilityIdentifier("reader.open")
+                    Button { reader = record } label: { Label(record.locator != nil || record.pdfPage > 0 ? "Continue Reading" : "Start reading", systemImage: "book.pages").frame(maxWidth: .infinity).padding(.vertical, 5) }.buttonStyle(.borderedProminent).controlSize(.large).accessibilityIdentifier("reader.open")
                     ProgressView(value: record.progress) { Text("\(Int(record.progress * 100))% read") }
                 }
                 if record?.isDownloading == true {
@@ -33,7 +33,7 @@ struct BookDetailView: View {
                 } else if record?.isDownloaded != true {
                     ForEach(book.files) { file in
                         VStack(alignment: .leading) {
-                            Button("Download \(file.format.uppercased())") { perform { try downloads.start(file, book: book) } }.buttonStyle(.borderedProminent).accessibilityIdentifier("download.\(file.format)")
+                            Button { perform { try downloads.start(file, book: book) } } label: { Label("Download \(file.format.uppercased())", systemImage: "arrow.down.circle").frame(maxWidth: .infinity).padding(.vertical, 7) }.buttonStyle(.borderedProminent).accessibilityIdentifier("download.\(file.format)")
                             Text(file.rights).font(.caption).foregroundStyle(.secondary)
                         }
                     }
@@ -59,7 +59,7 @@ struct BookDetailView: View {
                 Text(book.summary.isEmpty ? "No description supplied." : book.summary).textSelection(.enabled)
                 LabeledContent("Source", value: book.origin)
                 if let year = book.year { LabeledContent("First published", value: String(year)) }
-                LabeledContent("Languages", value: book.languages.joined(separator: ", "))
+                if !book.languages.isEmpty { LabeledContent("Languages", value: book.languages.joined(separator: ", ")) }
                 if !book.subjects.isEmpty { Text(book.subjects.joined(separator: " · ")).font(.callout).foregroundStyle(.secondary) }
                 if !book.editions.isEmpty { Text("Open Library editions: \(book.editions.joined(separator: ", "))").font(.caption).foregroundStyle(.secondary) }
                 if book.origin == "Imported file" {
@@ -69,7 +69,7 @@ struct BookDetailView: View {
                 }
                 if book.origin != "Imported file" && book.files.isEmpty && !loading { Text("No directly downloadable edition with confirmed rights was found. Use the source link for authorized access.").font(.callout).foregroundStyle(.secondary) }
             }.padding(24)
-        }.navigationTitle("Book details").navigationBarTitleDisplayMode(.inline)
+        }.background(FolioStyle.canvas).navigationTitle("Book details").navigationBarTitleDisplayMode(.inline)
             .confirmationDialog("Delete downloaded file?", isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button("Delete file", role: .destructive) { if let record { perform { try LibraryFiles.remove(record); try context.save() } } }
             } message: { Text("Your saved position, bookmarks and notes will remain in your library.") }

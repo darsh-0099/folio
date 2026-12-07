@@ -11,6 +11,7 @@ final class FolioUITests: XCTestCase {
         app.tabBars.buttons["Settings"].tap()
         app.buttons["Reader preferences"].tap()
         XCTAssertTrue(app.switches["Continuous scrolling"].waitForExistence(timeout: 10))
+        for _ in 0..<5 where !app.switches["Continuous scrolling"].isHittable { app.swipeUp() }
         app.switches["Continuous scrolling"].tap()
     }
     // Real network integration: no hardcoded results or fake EPUB.
@@ -49,6 +50,12 @@ final class FolioUITests: XCTestCase {
         for _ in 0..<5 where !read.isHittable { app.swipeDown() }
         read.tap()
         XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 90))
+        let screenshot = XCTAttachment(screenshot: app.screenshot()); screenshot.name = "Live book — reader controls"; screenshot.lifetime = .keepAlways; add(screenshot)
+        app.buttons["Reader options"].tap()
+        app.buttons["Hide reading controls"].tap()
+        XCTAssertTrue(app.buttons["Show reading controls"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["Reader appearance"].isHittable)
+        app.buttons["Show reading controls"].tap()
         app.buttons["Reader appearance"].tap()
         let size = app.sliders["Font size"]
         XCTAssertTrue(size.waitForExistence(timeout: 10))

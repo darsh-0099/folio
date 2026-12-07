@@ -50,7 +50,7 @@ struct LibraryView: View {
                         })
                     }
                 } header: { Text("\(filtered.count) \(filtered.count == 1 ? "book" : "books")") }
-            }.navigationTitle("Library")
+            }.scrollContentBackground(.hidden).background(FolioStyle.canvas).navigationTitle("Library")
                 .searchable(text: $query, prompt: "Search your library")
                 .toolbar {
                     Button { importPicker = true } label: { Label("Import book", systemImage: "square.and.arrow.down") }
@@ -167,7 +167,7 @@ struct ActivityView: View {
                     if days.isEmpty { Text("Start reading to see your activity here.").foregroundStyle(.secondary) }
                 }
                 Section { Text("A streak day requires at least one minute of reading. Time is counted while the reader is visible and the app is active; an unattended reader pauses after two minutes without navigation.").font(.caption).foregroundStyle(.secondary) }
-            }.navigationTitle("Activity")
+            }.scrollContentBackground(.hidden).background(FolioStyle.canvas).navigationTitle("Activity")
         }
     }
 }
@@ -202,7 +202,7 @@ struct SettingsView: View {
                 }
                 if let error { Section { Text(error).foregroundStyle(.red) } }
                 Section { LabeledContent("Folio", value: "\(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.2") · iOS 17+") }
-            }.navigationTitle("Settings").onAppear { usage = LibraryFiles.usage() }
+            }.scrollContentBackground(.hidden).background(FolioStyle.canvas).navigationTitle("Settings").onAppear { usage = LibraryFiles.usage() }
                 .confirmationDialog("Delete every downloaded book?", isPresented: $confirmDelete, titleVisibility: .visible) {
                     Button("Delete downloads", role: .destructive) {
                         do { for book in books { DownloadManager.shared.cancel(book.id); try LibraryFiles.remove(book) }; try context.save(); usage = LibraryFiles.usage() }
