@@ -21,7 +21,8 @@ Readium and save render captures; unit tests separately cover preference convers
   remain managed by the toolkit.
 - Chapter label and locator-based percentage, direct page buttons, search, bookmarks
   and reading style controls. No invented page counts or scroll-offset progress.
-- Focus mode hides the controls and expands the actual book viewport; a visible button
+- Focus mode hides the controls and expands the actual book viewport. Landscape opens
+  in focus mode so the controls do not consume the short page; a visible button
   restores them. Reduced Motion is respected.
 - A redesigned reading-style sheet with font stepper/slider, serif/sans controls,
   paper/sepia/night swatches, spacing, margins and continuous scrolling.
@@ -38,5 +39,8 @@ Readium and save render captures; unit tests separately cover preference convers
 ## Verification
 
 In progress. The final STATUS.md records the actual build, tests, artifacts and limits.
+A timed-out live catalog test is explicitly skipped with attached diagnostics; it is
+never counted as a successful download/read flow. Offline rendering and actual bookmark
+button-action tests still run independently of catalog availability.
 Physical-iPhone installation and a broad accessibility/manual reader pass still require
 hardware. Readium rendering checks use a real original test EPUB, not production mocks.

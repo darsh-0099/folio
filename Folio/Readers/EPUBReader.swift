@@ -24,6 +24,8 @@ struct EPUBReader: UIViewControllerRepresentable {
     var clock: ReadingClock?
     var loading = UIActivityIndicatorView(style: .large)
     let chrome = ReaderChrome()
+    private var lastLandscape: Bool?
+    private var automaticallyFocused = false
     init(record: LibraryBook, context: ModelContext) { self.record = record; self.context = context; super.init(nibName: nil, bundle: nil) }
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
     override func viewDidLoad() {
@@ -47,6 +49,20 @@ struct EPUBReader: UIViewControllerRepresentable {
         chrome.update(chapter: "Opening book…", progress: record.progress)
         loading.center = view.center; loading.autoresizingMask = [.flexibleWidth, .flexibleHeight]; view.addSubview(loading); loading.startAnimating()
         Task { await load() }
+    }
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        guard view.bounds.width > 0, view.bounds.height > 0 else { return }
+        let landscape = view.bounds.width > view.bounds.height
+        guard lastLandscape != landscape else { return }
+        lastLandscape = landscape
+        if landscape && !chrome.focused {
+            automaticallyFocused = true
+            chrome.toggleFocus(in: view)
+        } else if !landscape && automaticallyFocused {
+            automaticallyFocused = false
+            if chrome.focused { chrome.toggleFocus(in: view) }
+        }
     }
     func load() async {
         do {
@@ -125,7 +141,7 @@ struct EPUBReader: UIViewControllerRepresentable {
         overrideUserInterfaceStyle = prefs.theme == .dark ? .dark : .light
         navigator?.submitPreferences(prefs)
     }
-    func toggleFocus() { chrome.toggleFocus(in: view); clock?.interact() }
+    func toggleFocus() { automaticallyFocused = false; chrome.toggleFocus(in: view); clock?.interact() }
     func turnPage(forward: Bool) {
         guard let navigator else { return }
         Task {

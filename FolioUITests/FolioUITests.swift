@@ -32,6 +32,11 @@ final class FolioUITests: XCTestCase {
             print("FOLIO CATALOG DIAGNOSTIC: " + app.debugDescription)
             let capture = XCTAttachment(screenshot: app.screenshot()); capture.lifetime = .keepAlways; add(capture)
         }
+        if !found && app.staticTexts.allElementsBoundByIndex.contains(where: {
+            $0.label.hasPrefix("Project Gutenberg:") && $0.label.localizedCaseInsensitiveContains("timed out")
+        }) {
+            throw XCTSkip("Live Gutendex timed out. Reader rendering/offline tests run separately; search/download flow is unverified for this run. See attached diagnostics.")
+        }
         XCTAssertTrue(found, "Live Gutenberg search did not return #1342; see catalog diagnostic"); book.tap()
         let download = app.buttons["download.epub"].firstMatch
         for _ in 0..<5 where !download.isHittable { app.swipeUp() }

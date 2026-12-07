@@ -2,6 +2,7 @@ import XCTest
 import SwiftData
 import UIKit
 import ReadiumNavigator
+import ReadiumShared
 @testable import Folio
 
 @MainActor final class ReaderPreferenceTests: XCTestCase {
@@ -103,13 +104,28 @@ import ReadiumNavigator
         XCTAssertGreaterThan(try XCTUnwrap(first["visibleLines"]), 0, "The first paragraph must actually be visible")
         print("FOLIO_RENDER_METRICS \(Int(width))x\(Int(height)): \(first)")
         attach(reader, name: "Reader-\(Int(width))x\(Int(height))-110-percent")
-        let normalHeight = try XCTUnwrap(first["height"])
-        reader.toggleFocus(); host.view.layoutIfNeeded()
-        let expanded = try await metrics(reader, width: Double(width), minimumHeight: normalHeight + 20)
+        reader.chrome.bookmark.sendActions(for: .touchUpInside)
+        let savedBookmark = try XCTUnwrap(context.fetch(FetchDescriptor<Annotation>()).first)
+        XCTAssertEqual(savedBookmark.bookID, record.id)
+        XCTAssertNotNil(try Locator(jsonString: savedBookmark.locator))
+        XCTAssertNotNil(record.locator)
+        let startingHeight = try XCTUnwrap(first["height"])
+        if reader.chrome.focused {
+            // Wide layouts start in focus mode so short viewports remain readable.
+            reader.toggleFocus(); host.view.layoutIfNeeded()
+            try await Task.sleep(for: .milliseconds(400))
+            let controls = try await metrics(reader, width: Double(width))
+            XCTAssertLessThan(try XCTUnwrap(controls["height"]), startingHeight)
+            reader.toggleFocus(); host.view.layoutIfNeeded()
+            _ = try await metrics(reader, width: Double(width), minimumHeight: try XCTUnwrap(controls["height"]) + 20)
+        } else {
+            reader.toggleFocus(); host.view.layoutIfNeeded()
+            let expanded = try await metrics(reader, width: Double(width), minimumHeight: startingHeight + 20)
+            XCTAssertGreaterThan(try XCTUnwrap(expanded["height"]), startingHeight)
+        }
         XCTAssertTrue(reader.chrome.header.isHidden); XCTAssertFalse(reader.chrome.reveal.isHidden)
-        XCTAssertGreaterThan(try XCTUnwrap(expanded["height"]), normalHeight)
         attach(reader, name: "Reader-\(Int(width))x\(Int(height))-focus")
-        reader.toggleFocus(); host.view.layoutIfNeeded()
+        if adjustSize { reader.toggleFocus(); host.view.layoutIfNeeded() }
         if adjustSize {
             defaults.set(220.0, forKey: "readerSize"); reader.applyAppearance()
             let large = try await metrics(reader, width: Double(width), minimumFont: try XCTUnwrap(first["font"]) * 1.8, maximumFont: try XCTUnwrap(first["font"]) * 2.2)
