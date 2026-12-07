@@ -28,8 +28,10 @@ import UIKit
         title.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         configure(self.close, symbol: "chevron.down", label: "Close book", action: close)
         self.close.accessibilityIdentifier = "reader.close"
+        self.close.widthAnchor.constraint(equalToConstant: 44).isActive = true
         configure(options, symbol: "ellipsis", label: "Reader options", action: {})
         options.showsMenuAsPrimaryAction = true
+        options.widthAnchor.constraint(equalToConstant: 44).isActive = true
         let top = UIStackView(arrangedSubviews: [self.close, title, options]); top.alignment = .center; top.spacing = 12
         header.addSubview(top); top.translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([top.leadingAnchor.constraint(equalTo: header.leadingAnchor, constant: 16), top.trailingAnchor.constraint(equalTo: header.trailingAnchor, constant: -16), top.centerYAnchor.constraint(equalTo: header.centerYAnchor)])
@@ -40,6 +42,9 @@ import UIKit
         chapter.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         percentage.font = .monospacedDigitSystemFont(ofSize: 12, weight: .medium)
         percentage.accessibilityIdentifier = "reader.progress"
+        percentage.textAlignment = .right
+        percentage.setContentHuggingPriority(.required, for: .horizontal)
+        chapter.setContentHuggingPriority(.defaultLow, for: .horizontal)
         let labels = UIStackView(arrangedSubviews: [chapter, percentage]); labels.spacing = 8
         let status = UIStackView(arrangedSubviews: [labels, progress]); status.axis = .vertical; status.spacing = 6
         let position = status
