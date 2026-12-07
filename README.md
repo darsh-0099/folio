@@ -4,21 +4,23 @@ Native SwiftUI eBook reader for iPhone, iOS 17+. Bundle ID: `com.folio.reader`.
 
 ## Status
 
-**Folio 1.2 (build 3): clean device build and all 44 iOS tests passed** in
-[Actions run 44956691849](https://github.com/darsh-0099/folio/actions/runs/44956691849).
-The verified unsigned arm64 IPA, generated Xcode project and checksum are uploaded as
-**Folio-device-unsigned**. Bundle ID `com.folio.reader`, iPhone only, iOS 17+.
-The unchanged identifier supports updating an existing installation.
+**Folio 1.3 (build 4)** repairs an extreme EPUB text-scaling bug and redesigns the
+reading interface. The clean arm64 device build, **52 unit/rendering tests** and
+**1 UI test passed** in [Actions run 47917013245](https://github.com/darsh-0099/folio/actions/runs/47917013245).
+The live catalog UI test was explicitly skipped because Gutendex timed out.
 
-New in build 3: Files import for EPUB/PDF/TXT, content-based import deduplication,
-reimport without losing progress, editable annotation notes, validated PDF page
-navigation, safer PDF resume, adaptive accent colors, reader preference reset and
-catalog retry controls. See [release notes](docs/RELEASE_BUILD_3.md).
+Build 3 passed navigation tests but contained a real readability defect: a 110% font
+setting was passed to Readium as 110x rather than 1.1x. Build 4 converts stored
+percentages correctly, retains existing library data/settings and adds actual EPUB
+DOM rendering checks. Install the update without deleting Folio; no download removal or manual reset is needed.
 
-The live UI test downloaded a real EPUB, changed appearance, saved a bookmark,
-relaunched, required the saved annotation row and confirmed download deletion.
-Physical SideStore installation, airplane mode and background transfers remain manual
-checks. See [docs/STATUS.md](docs/STATUS.md) for actual build/test evidence and limits.
+The reader now has compact controls, direct page navigation/search, a chapter/progress
+footer, automatic landscape focus mode, coordinated themes and a redesigned reading-style sheet. Catalog,
+library and book details use refreshed adaptive surfaces and typography. See
+[build 4 release notes](docs/RELEASE_BUILD_4.md) and [verified status](docs/STATUS.md).
+
+Physical SideStore installation, background transfers and broad device/accessibility
+checks remain manual. Previous navigation-test success did not establish readability.
 
 ## Build entirely on GitHub
 
@@ -98,17 +100,21 @@ unsigned until SideStore signs it. Never install a simulator `.app` or ZIP of so
 
 ## Tests and verification
 
-`FolioTests` contains 42 tests covering decoding, missing metadata, copyright/license/access gates,
+`FolioTests` contains 52 tests covering decoding, missing metadata, copyright/license/access gates,
 malformed responses, duplicate records, streak boundaries, disk-backed SwiftData reopen,
 locator and annotation persistence, offline file existence/deletion and corrupt-download
 rejection. Build 3 adds real EPUB/PDF/TXT import, content deduplication, reimport,
 annotation editing, page validation and PDF initial-layout resume protection. Its EPUB
 fixture is an original MIT-licensed test publication, excluded from the Release app.
+Build 4 also checks the font-scale unit, invalid preferences and real EPUB paragraph
+font/viewport metrics in narrow and wide containers, font-size changes and focus-mode
+layout. Reader captures are exported with the test results.
 Run tests through Actions or `xcodebuild test` on a Mac.
 
 `FolioUITests` covers tab navigation and reader settings. Push builds also run a live
 Gutenberg search/download/read/bookmark/relaunch/delete integration test. Public catalog
-availability is required. Manual workflow runs can disable this live test with the
+availability is required; a confirmed Gutendex timeout is reported as an explicit skip
+with attached diagnostics, rather than a passing download/read flow. Manual workflow runs can disable this live test with the
 `live_reading_flow` input.
 
 `python3 -m unittest discover -s scripts -p 'test_*.py'` exercises package rejection and

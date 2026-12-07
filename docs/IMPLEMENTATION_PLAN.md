@@ -1,19 +1,18 @@
-# Folio build 3 implementation status
+# Folio build 4 implementation and verification
 
-- Inspected the Linux checkout, GitHub repository and build 2 evidence. GitHub macOS
-  runners provide the Apple SDK; no local Xcode or physical iPhone was available.
-- Added coordinated Files import, metadata extraction, validation, durable storage,
-  content-based deduplication and reimport preserving progress and annotations.
-- Added saved-note editing, validated PDF page selection, current-page reporting and
-  protection against initial PDFKit page events erasing the resume position.
-- Added adaptive accent colors, improved cover-placeholder contrast and reader reset.
-- Diagnosed a real Gutendex timeout; canonicalized queries, retained explicit copyright
-  checks and added partial-failure retry controls and UI diagnostics.
-- Added import, note, PDF navigation/resume and catalog regression coverage. Production
-  discovery remains live; the original test EPUB is excluded from the Release app.
-- Clean device build and independent IPA verification passed. All 42 unit/persistence
-  tests, 2 simulator UI tests and 4 local packaging checks passed.
-- Synchronized the generated project/dependency lock, final test report, source archive
-  and SideStore-ready unsigned device IPA after verification.
-- Physical SideStore installation, airplane-mode/background behavior and broad manual
-  reader/accessibility QA remain pending hardware access. Optional AI is deferred.
+- Reproduced the cause of the reported extreme zoom in code: Folio's stored percentage
+  was passed as Readium's font multiplier. Verified the actual 3.5.0 source defaults
+  and preference-editor range. Corrected the unit boundary with bounds and upgrade-safe
+  persistence; no database/file migration is needed.
+- Replaced the crowded reader navigation bar with a compact header, material toolbar,
+  stable-locator chapter/progress footer, page controls and focus mode. Kept native
+  Readium selection, highlights, notes, chapters, search, speech and offline resume.
+- Rebuilt the reading-style UI and coordinated page/control themes. Refreshed catalog,
+  library surfaces, small-screen cover grids and book-detail actions.
+- Added preference regressions and actual Readium/WKWebView DOM rendering checks for
+  narrow/wide layouts, font-size changes and focus mode. Export captures for inspection.
+- Completed the clean physical-iOS build, 52 unit/rendering tests, 1 UI test and
+  independent IPA verification. The live catalog UI test was explicitly skipped on
+  timeout; final portrait/landscape captures were inspected. See STATUS.md.
+- Keep physical-iPhone/SideStore and broad accessibility/manual checks explicitly
+  pending hardware access. AI integration remains deferred.

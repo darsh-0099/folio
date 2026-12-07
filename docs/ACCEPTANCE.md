@@ -2,7 +2,13 @@
 
 Not yet executed. Use the unsigned **device** IPA after a successful Actions run.
 
-- Install via SideStore and launch; verify five tabs and light/dark appearance.
+- Update build 3 through SideStore without deleting Folio. Open an existing downloaded
+  EPUB and confirm readable text, retained position/bookmarks and no manual reset.
+- Verify five tabs, warm adaptive surfaces and light/dark appearance.
+- At 110%, 150% and 220%, verify paragraph text stays readable on a small iPhone and
+  in landscape. Check embedded images, links and highlights after changing sizes.
+- Test direct page/search/bookmark buttons, all three reading themes, focus mode and
+  Show reading controls. Verify controls do not overlap the text or device cutouts.
 - Search for “Pride and Prejudice”; choose Project Gutenberg #1342.
 - Open source rights; download its EPUB with images; verify real progress and completion.
 - Read, turn pages, use chapter navigation and open an internal link.

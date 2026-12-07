@@ -22,12 +22,15 @@
 		990BF7258642F258A6E8FA8B /* PDFReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3818C1ADE44F0ED13C830D1 /* PDFReader.swift */; };
 		9E33E3649C7E6892B06E4163 /* Minimal.epub in Resources */ = {isa = PBXBuildFile; fileRef = 1C227341E8D9D03AC9C3715A /* Minimal.epub */; };
 		9E4FD77607201BADBA2E6329 /* LibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15BF330ECB4CC7BB5435AE8E /* LibraryView.swift */; };
+		B3A861B332B873CA2355AD82 /* ReaderRegressionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC94DACC80ED212B7F65DA3C /* ReaderRegressionTests.swift */; };
 		B589D7C031675E6E6AAF8D65 /* ReadiumNavigator in Frameworks */ = {isa = PBXBuildFile; productRef = C787B22EE2967327C302722D /* ReadiumNavigator */; };
 		B7927797085C06777BE27EAD /* BookImporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 511D2D28F1F9A40435351978 /* BookImporter.swift */; };
 		BEA8E02A46B0BF0EC1E86C6B /* BookDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20F04ABAA84BC521F3EE4896 /* BookDetailView.swift */; };
 		BF27DEBBFA7A13E28B3B759B /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 54D4008A50CAB7A791191F9F /* Assets.xcassets */; };
 		D4C80F3D96A18089DF4D111E /* ReaderEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2550D48938B12C75DDDCC4FE /* ReaderEngine.swift */; };
 		D80B1198D79D123E2F469A18 /* LibraryQuery.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B66CD68E875233E1183A9C6 /* LibraryQuery.swift */; };
+		DE0C4B7B3D4697B4843158DF /* ReaderChrome.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8829D4D021B3C3CFCDFA7DF3 /* ReaderChrome.swift */; };
+		E58FD65580BE352E58476DDD /* FolioStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33579139E1E1F1B2AA0E1470 /* FolioStyle.swift */; };
 		EA45AB5F1D8D9B519B7A6C9C /* FolioTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D73FF8468112C40CEC30982 /* FolioTests.swift */; };
 		EAB1A148405B18B73E4FE347 /* Build3Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C506CBFCE3E5EDDF7DFB7E6 /* Build3Tests.swift */; };
 		F9F6D534620553BB1E2C48AC /* EPUBReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE40465A27F9D4D694059E63 /* EPUBReader.swift */; };
@@ -61,6 +64,7 @@
 		20F04ABAA84BC521F3EE4896 /* BookDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookDetailView.swift; sourceTree = "<group>"; };
 		2550D48938B12C75DDDCC4FE /* ReaderEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderEngine.swift; sourceTree = "<group>"; };
 		2A916DE31B205B2EFBDC9B82 /* FolioUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolioUITests.swift; sourceTree = "<group>"; };
+		33579139E1E1F1B2AA0E1470 /* FolioStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolioStyle.swift; sourceTree = "<group>"; };
 		4C506CBFCE3E5EDDF7DFB7E6 /* Build3Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Build3Tests.swift; sourceTree = "<group>"; };
 		4D46697527A49B35C7806C0B /* CatalogView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogView.swift; sourceTree = "<group>"; };
 		4EAFC860D7CC6DE92E413E5A /* Book.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Book.swift; sourceTree = "<group>"; };
@@ -70,11 +74,13 @@
 		5F1903D2015BC37BC70B74B8 /* CatalogService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogService.swift; sourceTree = "<group>"; };
 		6BB51A125EC50A54621232F6 /* FolioTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = FolioTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		779966322B69664C316D67DD /* ReadingClock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadingClock.swift; sourceTree = "<group>"; };
+		8829D4D021B3C3CFCDFA7DF3 /* ReaderChrome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderChrome.swift; sourceTree = "<group>"; };
 		9A2D044DEA1768DE03A79464 /* ReaderSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderSettings.swift; sourceTree = "<group>"; };
 		9CEC680A68AB0D3810F2F61D /* FolioUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = FolioUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		B3818C1ADE44F0ED13C830D1 /* PDFReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PDFReader.swift; sourceTree = "<group>"; };
 		DFCEF8A55D310F16584C2ED3 /* FolioApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolioApp.swift; sourceTree = "<group>"; };
 		E54E4C10406DB4088201C7C5 /* LibraryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryStore.swift; sourceTree = "<group>"; };
+		FC94DACC80ED212B7F65DA3C /* ReaderRegressionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderRegressionTests.swift; sourceTree = "<group>"; };
 		FE40465A27F9D4D694059E63 /* EPUBReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EPUBReader.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -118,6 +124,7 @@
 			children = (
 				4C506CBFCE3E5EDDF7DFB7E6 /* Build3Tests.swift */,
 				0D73FF8468112C40CEC30982 /* FolioTests.swift */,
+				FC94DACC80ED212B7F65DA3C /* ReaderRegressionTests.swift */,
 				1B3D4CC1331BC610AFE314FE /* RegressionTests.swift */,
 			);
 			path = FolioTests;
@@ -136,6 +143,7 @@
 			children = (
 				20F04ABAA84BC521F3EE4896 /* BookDetailView.swift */,
 				4D46697527A49B35C7806C0B /* CatalogView.swift */,
+				33579139E1E1F1B2AA0E1470 /* FolioStyle.swift */,
 				15BF330ECB4CC7BB5435AE8E /* LibraryView.swift */,
 			);
 			path = Views;
@@ -185,6 +193,7 @@
 			children = (
 				FE40465A27F9D4D694059E63 /* EPUBReader.swift */,
 				B3818C1ADE44F0ED13C830D1 /* PDFReader.swift */,
+				8829D4D021B3C3CFCDFA7DF3 /* ReaderChrome.swift */,
 				9A2D044DEA1768DE03A79464 /* ReaderSettings.swift */,
 			);
 			path = Readers;
@@ -331,6 +340,7 @@
 			files = (
 				EAB1A148405B18B73E4FE347 /* Build3Tests.swift in Sources */,
 				EA45AB5F1D8D9B519B7A6C9C /* FolioTests.swift in Sources */,
+				B3A861B332B873CA2355AD82 /* ReaderRegressionTests.swift in Sources */,
 				0DA2C909E6710A84837AAC7F /* RegressionTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -347,10 +357,12 @@
 				8FE96BE825F894D70AB8E463 /* DownloadManager.swift in Sources */,
 				F9F6D534620553BB1E2C48AC /* EPUBReader.swift in Sources */,
 				7A67B6146C9F761D81CCCBF0 /* FolioApp.swift in Sources */,
+				E58FD65580BE352E58476DDD /* FolioStyle.swift in Sources */,
 				D80B1198D79D123E2F469A18 /* LibraryQuery.swift in Sources */,
 				76383DB0133747984395A453 /* LibraryStore.swift in Sources */,
 				9E4FD77607201BADBA2E6329 /* LibraryView.swift in Sources */,
 				990BF7258642F258A6E8FA8B /* PDFReader.swift in Sources */,
+				DE0C4B7B3D4697B4843158DF /* ReaderChrome.swift in Sources */,
 				D4C80F3D96A18089DF4D111E /* ReaderEngine.swift in Sources */,
 				0A2B102E23FBE764C7EB2C50 /* ReaderSettings.swift in Sources */,
 				68BD71CBB96805BAB0F4C58B /* ReadingClock.swift in Sources */,
@@ -404,7 +416,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Folio;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -414,7 +426,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.2;
+				MARKETING_VERSION = 1.3;
 				PRODUCT_BUNDLE_IDENTIFIER = com.folio.reader;
 				SDKROOT = iphoneos;
 				SUPPORTS_MACCATALYST = NO;
@@ -544,7 +556,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Folio;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -554,7 +566,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.2;
+				MARKETING_VERSION = 1.3;
 				PRODUCT_BUNDLE_IDENTIFIER = com.folio.reader;
 				SDKROOT = iphoneos;
 				SUPPORTS_MACCATALYST = NO;

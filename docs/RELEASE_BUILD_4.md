@@ -38,7 +38,10 @@ Readium and save render captures; unit tests separately cover preference convers
 
 ## Verification
 
-In progress. The final STATUS.md records the actual build, tests, artifacts and limits.
+Verified: clean arm64 iPhoneOS build, 52 unit/persistence/rendering tests, 1 UI test
+and 4 local packaging checks passed. The live catalog UI test was skipped on a
+confirmed timeout. Actual portrait/landscape reader captures were inspected; STATUS.md
+records the metrics, artifacts, checksum and remaining device/manual limits.
 A timed-out live catalog test is explicitly skipped with attached diagnostics; it is
 never counted as a successful download/read flow. Offline rendering and actual bookmark
 button-action tests still run independently of catalog availability.

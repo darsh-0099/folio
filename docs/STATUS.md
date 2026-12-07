@@ -1,83 +1,81 @@
-# Folio 1.2 — build 3 verification
+# Folio 1.3 — build 4 verification
 
-Build run: https://github.com/darsh-0099/folio/actions/runs/44956691849
+Run: https://github.com/darsh-0099/folio/actions/runs/47917013245
+Application commit: `79c8f5f6a5935394244cb9ae66ae5d88dd0454be`.
 
-Application commit: `1188fad8ce49e07040d1306511a868def7a1a49f`.
-Later documentation/project synchronization commits do not change the executable.
+- Clean physical-iOS Release build: passed, Xcode 16.4 / Swift 6.1.2 / iPhoneOS 18.5 SDK.
+- Independent IPA check: arm64 Mach-O, physical iOS platform 2, minimum iOS 17.0,
+  bundle identifier com.folio.reader, iPhone family [1], version 1.3 / build 4.
+- Readium bundles/renderer JavaScript, compiled assets, app icons and archive CRCs
+  verified. No test EPUB or signing profile is included. The IPA is unsigned.
+- 4 local packaging/configuration tests passed. All 22 Swift files passed syntax
+  parsing; the Apple SDK build separately establishes application type checking.
+- **52 unit/persistence/rendering tests passed**, zero failures.
+- **1 UI test passed** (five tabs and reader settings); **1 live UI test skipped**
+  after a confirmed Gutendex timeout. The current search/download/relaunch UI flow
+  is NOT claimed as verified. Timeout diagnostics remain in the result artifact.
+- Full Actions workflow: success. Final portrait and landscape captures inspected;
+  actual paragraph text is visible in both. No layout-constraint conflicts appeared
+  in the job log.
 
-- Version **1.2 (build 3)**; bundle ID **com.folio.reader**; iPhone family `[1]`.
-- Clean iPhoneOS Release build: **passed**, with Xcode 16.4 / iPhoneOS 18.5 SDK.
-- Mach-O: **arm64**, physical iOS platform **2**, minimum OS **17.0**.
-- Signing: **unsigned**, for SideStore to re-sign with the user's account.
-- Package: `Payload/Folio.app/`, icons, Readium resources and dependencies verified.
-  Archive CRCs and independent executable/platform checks passed. No embedded signing
-  profile, code signature or test-book fixture is present in the Release package.
-- **42 unit/persistence tests passed**, zero failures.
-- **2 simulator UI tests passed**, zero failures.
-- Full GitHub Actions workflow: **success**, including the live Gutenberg flow.
-- **4 local packaging/configuration tests passed**, zero failures.
-- All **19 Swift files** passed local syntax parsing; Apple SDK compilation above
-  separately establishes application type checking and linkage.
+Device artifact: https://github.com/darsh-0099/folio/actions/runs/47917013245/artifacts/16101624966
+Test results and PNG captures: https://github.com/darsh-0099/folio/actions/runs/47917013245/artifacts/16103643511
 
-IPA: 5,327,125 bytes. SHA-256:
-`e59eb5daa16d74dfc38b024e9b89772e1065692ea321b5b6c2f222fe2dfc8c72`
+IPA: 5,395,879 bytes, unsigned for SideStore signing. SHA-256:
+`213b791160d66cdaab42ee48b4719a2fe3ab7dc2b4536645b6ec0aed93d0ba56`
 
-Device artifact: https://github.com/darsh-0099/folio/actions/runs/44956691849/artifacts/14728081875
+Measured paragraph metrics at 110%: 17.6px font and viewport scale 1.0 in both tests.
+The 320x640 container has a 320x492 reading viewport with 10 visible paragraph lines.
+The 640x320 container opens in focus mode with a 640x296 viewport and 5 visible lines.
+Changing to 220% doubles the actual rendered font within test tolerance. The actual
+bookmark UIButton action stores a valid Readium locator. Disk-reopen persistence tests
+also pass. These are simulator checks using an original test EPUB, not physical-iPhone
+measurements or a claim that the unavailable live catalog flow succeeded.
 
-Test result bundle: https://github.com/darsh-0099/folio/actions/runs/44956691849/artifacts/14728660559
+## Defect and change
 
-## Test scope
+The reported extreme zoom was caused by passing the percentage 110 as Readium's font
+multiplier. Readium 3.5.0 uses 1.0 as its default. Folio now converts percentages to
+multipliers (110% = 1.1), bounds invalid values and retains stored preferences and
+library data. Existing installations receive the correction without a database or
+file migration. See RELEASE_BUILD_4.md for the UI changes.
 
-Unit tests cover API decoding and malformed/missing metadata; per-source pagination
-and failed-source retry cursors; Archive rights and access flags; mirror eligibility;
-duplicate books/files/bookmarks; library search/sorting/filtering; reading intervals,
-inactivity and midnight; disk-backed locator/note restoration; local deletion and
-transfer-state cleanup; receipt serialization/path validation; valid/corrupt PDFs and
-corrupt/incomplete EPUB rejection.
+The earlier UI tests verified opening/navigation/bookmark persistence, but never
+measured rendered text. That coverage was insufficient to catch this defect. New tests
+read actual EPUB DOM metrics through Readium, checking bounded paragraph font sizes,
+viewport width/scale, visible paragraph lines, font changes, and viewport growth in
+focus mode. The test windows use explicit safe bounds to avoid applying a portrait
+simulator notch to the wide test container. They use an
+original MIT-licensed test EPUB; production catalogs remain live. The UI test also
+checks hide/reveal controls alongside the actual Gutenberg download/relaunch flow.
 
-Build 3 adds actual EPUB/PDF/TXT import and metadata parsing, content-hash duplicate
-imports, reimport after deletion without losing position, invalid/oversized/unsupported
-file rejection, editable notes preserving identity/locator, PDF page validation and
-protection against initial page notifications overwriting the saved position. Catalog
-URL and copyright-filter tests cover the simplified Gutendex query. The EPUB fixture
-is an original MIT-licensed publication, limited to the test bundle.
+The rendering runs passed the narrow default/max-font check at 17.6px/110%. Inspection exposed
+excess reserved padding in the wide container; the toolbar was reduced and the toolkit's
+extra application-bar padding disabled. Landscape now opens in focus mode to retain
+a usable text height; returning to portrait restores automatically hidden controls. The line-fit assertion now measures individual
+text fragments, since a paragraph can legitimately span several paginated columns.
 
-The live UI test searches for Gutenberg #1342, opens details, downloads the real EPUB,
-opens Readium, changes font size, saves a bookmark, navigates, terminates, relaunches,
-opens the local book, requires an actual saved annotation row, closes the reader,
-confirms deletion, and verifies Read disappears. A separate UI test navigates all five
-tabs and changes continuous-scrolling settings. These are simulator UI tests.
+Gutendex's multiword endpoint timed out during the live test while its base, first-term
+and ID endpoints returned real data. The client now retries a timed-out multiword query
+once using its first term, then filters every original term against the returned
+metadata. This can yield partial matches from a broader page. Source rights checks
+remain in place; HTTP access errors are not retried. Separate regression tests cover
+this behavior. A confirmed Gutendex timeout is explicitly marked as a skipped live
+integration test with attached diagnostics, never a successful download/read flow.
+Offline rendering and actual bookmark-button persistence assertions run independently. Discovery uses the base endpoint without redundant empty parameters.
 
-## Service availability during development
+## Limits
 
-An earlier build 3 run passed all 39 then-current unit tests but its live search failed:
-Gutendex timed out while Open Library returned results. The captured accessibility
-hierarchy confirmed the cause. Direct public requests reproduced the timeout with the
-filtered URL; the default case-insensitive search endpoint returned real results.
-Folio now uses a canonical query/default first page, filters copyright declarations in
-the decoded response, and exposes Retry for partial catalog failures. The live test
-keeps the real service dependency and captures search/download diagnostics on failure.
+Simulator rendering captures and DOM measurements do not establish physical-device
+installation, all display configurations, broad EPUB compatibility, VoiceOver/Dynamic
+Type behavior or background transfers. Those checks remain manual; no connected
+physical iPhone or SideStore signing session was available.
 
-Gutenberg's primary download site also returned HTTP 503 during earlier development.
-Folio retries the same public-domain EPUB once on `gutenberg.pglaf.org` for recognized
-EPUB3-with-images URLs on 502/503/504 only. Access denials, missing editions, rate limits
-and non-Gutenberg sources never use this route. The downloaded mirror book was checked
-independently: correct EPUB mimetype/container, 182 entries, valid CRCs, 24,864,480 bytes,
-and title Pride and Prejudice.
+PDF and plain-text viewers retain their existing feature scope. AI integration,
+author biographies and rich edition comparison remain deferred. Plain text has no
+position/statistics tracking; speech reads selected EPUB text. Interrupted background
+transfers may restart rather than continue at a byte boundary. See ACCEPTANCE.md.
 
-## Remaining device QA and limits
-
-No iPhone or SideStore signing session was available. Physical installation, airplane
-mode, background transfers/retry scheduling and interruption recovery still need manual
-verification. The simulator uses foreground URLSession through the same validation and
-storage pipeline; iPhones retain background URLSession.
-
-The native Files picker, iCloud provider access, interactive PDF navigation/zoom/search,
-highlight rendering, note-editing UI, speech, detailed VoiceOver/Dynamic Type checks and
-broad EPUB compatibility need manual coverage. Import tests call the real importer and
-Readium/PDFKit with local files; they do not establish file-provider UI behavior.
-
-AI integration, author biographies and rich edition comparison remain deferred.
-Speech reads selected EPUB text. PDF has no EPUB annotations. Plain text has no
-position/statistics tracking. Interrupted transfers may restart rather than resume
-at a byte boundary. See ACCEPTANCE.md and README.md for installation and full scope.
+The previous report is retained as STATUS_BUILD_3.md with the readability defect
+explicitly noted; its navigation-test success must not be treated as evidence that
+build 3 was readable.
