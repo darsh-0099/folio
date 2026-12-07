@@ -42,23 +42,23 @@ import UIKit
         percentage.accessibilityIdentifier = "reader.progress"
         let labels = UIStackView(arrangedSubviews: [chapter, percentage]); labels.spacing = 8
         let status = UIStackView(arrangedSubviews: [labels, progress]); status.axis = .vertical; status.spacing = 6
-        let position = UIStackView(arrangedSubviews: [back, status, forward]); position.spacing = 10; position.alignment = .center
+        let position = status
         let toc = UIButton(type: .system), style = UIButton(type: .system), find = UIButton(type: .system)
         configure(toc, symbol: "list.bullet", label: "Chapters, search and annotations", action: contents)
         configure(style, symbol: "textformat.size", label: "Reader appearance", action: appearance)
         configure(find, symbol: "magnifyingglass", label: "Search in book", action: search)
         configure(bookmark, symbol: "bookmark", label: "Bookmark this position", action: save)
-        let tools = UIStackView(arrangedSubviews: [toc, style, find, bookmark]); tools.distribution = .fillEqually
+        let tools = UIStackView(arrangedSubviews: [back, toc, style, find, bookmark, forward]); tools.distribution = .fillEqually
         let material = UIVisualEffectView(effect: UIBlurEffect(style: .systemThinMaterial)); material.layer.cornerRadius = 24; material.clipsToBounds = true
         material.contentView.addSubview(tools); tools.translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([tools.leadingAnchor.constraint(equalTo: material.contentView.leadingAnchor, constant: 8), tools.trailingAnchor.constraint(equalTo: material.contentView.trailingAnchor, constant: -8), tools.topAnchor.constraint(equalTo: material.contentView.topAnchor, constant: 2), tools.bottomAnchor.constraint(equalTo: material.contentView.bottomAnchor, constant: -2)])
         let bottom = UIStackView(arrangedSubviews: [position, material]); bottom.axis = .vertical; bottom.spacing = 6
         footer.addSubview(bottom); bottom.translatesAutoresizingMaskIntoConstraints = false
-        NSLayoutConstraint.activate([bottom.leadingAnchor.constraint(equalTo: footer.leadingAnchor, constant: 20), bottom.trailingAnchor.constraint(equalTo: footer.trailingAnchor, constant: -20), bottom.topAnchor.constraint(equalTo: footer.topAnchor), bottom.heightAnchor.constraint(equalToConstant: 104)])
+        NSLayoutConstraint.activate([bottom.leadingAnchor.constraint(equalTo: footer.leadingAnchor, constant: 20), bottom.trailingAnchor.constraint(equalTo: footer.trailingAnchor, constant: -20), bottom.topAnchor.constraint(equalTo: footer.topAnchor), bottom.heightAnchor.constraint(equalToConstant: 76)])
         for part in [header, footer, reveal] { part.translatesAutoresizingMaskIntoConstraints = false; view.addSubview(part) }
         header.clipsToBounds = true; footer.clipsToBounds = true
         headerHeight = header.heightAnchor.constraint(equalToConstant: 48)
-        footerHeight = footer.heightAnchor.constraint(equalToConstant: 104)
+        footerHeight = footer.heightAnchor.constraint(equalToConstant: 76)
         configure(reveal, symbol: "slider.horizontal.3", label: "Show reading controls", action: focus)
         reveal.backgroundColor = .secondarySystemBackground; reveal.layer.cornerRadius = 22; reveal.isHidden = true
         NSLayoutConstraint.activate([header.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor), header.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor), header.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 4), headerHeight,
@@ -86,7 +86,7 @@ import UIKit
         header.overrideUserInterfaceStyle = dark ? .dark : .light; footer.overrideUserInterfaceStyle = dark ? .dark : .light
     }
     func toggleFocus(in view: UIView) {
-        focused.toggle(); headerHeight.constant = focused ? 0 : 48; footerHeight.constant = focused ? 0 : 104
+        focused.toggle(); headerHeight.constant = focused ? 0 : 48; footerHeight.constant = focused ? 0 : 76
         header.isHidden = focused; footer.isHidden = focused; reveal.isHidden = !focused
         UIView.animate(withDuration: UIAccessibility.isReduceMotionEnabled ? 0 : 0.2) { view.layoutIfNeeded() }
     }

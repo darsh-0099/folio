@@ -59,9 +59,9 @@ actor CatalogService {
         var c = URLComponents(string: "https://gutendex.com/books/")!
         // Gutendex search is case-insensitive. Use one canonical URL and its
         // default first page; enforce the copyright declaration on decoded books.
-        c.queryItems = [.init(name: field == "subject" ? "topic" : "search", value: query.lowercased())]
-        if page > 1 { c.queryItems?.append(.init(name: "page", value: String(page))) }
-        if !language.isEmpty { c.queryItems?.append(.init(name: "languages", value: language)) }
+        c.queryItems = query.isEmpty ? nil : [.init(name: field == "subject" ? "topic" : "search", value: query.lowercased())]
+        if page > 1 { c.queryItems = (c.queryItems ?? []) + [.init(name: "page", value: String(page))] }
+        if !language.isEmpty { c.queryItems = (c.queryItems ?? []) + [.init(name: "languages", value: language)] }
         return c.url!
     }
     private struct SourcePage {
@@ -72,9 +72,31 @@ actor CatalogService {
     private func gutenbergSearch(_ query: String, field: String, language: String, page: Int?) async -> SourcePage {
         guard let page else { return SourcePage() }
         do {
-            let response: GutenbergPage = try await get(Self.gutenbergURL(query, field: field, language: language, page: page))
+            let response = try await gutenbergPage(query, field: field, language: language, page: page)
             return SourcePage(books: response.results.filter { $0.copyright == false }.map(\.book), next: response.next == nil ? nil : page + 1)
         } catch { return SourcePage(next: page, error: "Project Gutenberg: \(error.localizedDescription)") }
+    }
+    private func gutenbergPage(_ query: String, field: String, language: String, page: Int) async throws -> GutenbergPage {
+        do { return try await get(Self.gutenbergURL(query, field: field, language: language, page: page)) }
+        catch let error as URLError where error.code == .timedOut {
+            let words = query.lowercased().split(whereSeparator: \.isWhitespace).map(String.init)
+            guard words.count > 1, let first = words.first else { throw error }
+            // Some multiword queries stall upstream while the broader endpoint is
+            // available. Retry once, then apply EVERY original term to metadata.
+            // Rights checks still run on each returned book. No fixed IDs/results.
+            var result: GutenbergPage = try await get(Self.gutenbergURL(first, field: field, language: language, page: page))
+            result.results = result.results.filter { book in
+                let text: String
+                switch field {
+                case "title": text = book.title
+                case "author": text = book.authors.map(\.name).joined(separator: " ")
+                case "subject": text = book.subjects.joined(separator: " ")
+                default: text = book.title + " " + book.authors.map(\.name).joined(separator: " ")
+                }
+                return words.allSatisfy { text.localizedCaseInsensitiveContains($0) }
+            }
+            return result
+        }
     }
     private func openLibrarySearch(_ query: String, field: String, language: String, page: Int?) async -> SourcePage {
         guard let page else { return SourcePage() }

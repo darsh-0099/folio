@@ -66,6 +66,9 @@ final class SourceRegressionTests: XCTestCase {
         XCTAssertEqual(query.first { $0.name == "languages" }?.value, "en")
         XCTAssertNil(query.first { $0.name == "search" })
     }
+    func testEmptyQueryUsesTheDefaultCatalogEndpoint() {
+        XCTAssertEqual(CatalogService.gutenbergURL("", field: "q", language: "", page: 1).absoluteString, "https://gutendex.com/books/")
+    }
     func testFirstPageSearchUsesCanonicalDefaultQuery() throws {
         let url = CatalogService.gutenbergURL("Pride and Prejudice", field: "q", language: "", page: 1)
         let query = try XCTUnwrap(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems)
@@ -148,7 +151,8 @@ private final class CatalogStubProtocol: Foundation.URLProtocol, @unchecked Send
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
     override func startLoading() {
         guard let url = request.url else { return }
-        Self.lock.lock(); let response = Self.responses[url.host ?? ""] ?? (500, "{}"); Self.lock.unlock()
+        Self.lock.lock(); let response = Self.responses[url.absoluteString] ?? Self.responses[url.host ?? ""] ?? (500, "{}"); Self.lock.unlock()
+        if response.0 == 0 { client?.urlProtocol(self, didFailWithError: URLError(.timedOut)); return }
         let http = HTTPURLResponse(url: url, statusCode: response.0, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "application/json"])!
         client?.urlProtocol(self, didReceive: http, cacheStoragePolicy: .notAllowed)
         client?.urlProtocol(self, didLoad: Data(response.1.utf8)); client?.urlProtocolDidFinishLoading(self)
@@ -170,6 +174,21 @@ final class CatalogPaginationTests: XCTestCase {
         CatalogStubProtocol.set(["gutendex.com": (200, json), "openlibrary.org": (200, #"{"numFound":0,"docs":[]}"#)])
         let result = await service().search("test")
         XCTAssertEqual(result.books.map(\.id), ["gutenberg:1"])
+    }
+    func testTimedOutMultiwordSearchRetriesAndFiltersEveryOriginalTerm() async {
+        let full = CatalogService.gutenbergURL("pride and prejudice", field: "q", language: "", page: 1).absoluteString
+        let broad = CatalogService.gutenbergURL("pride", field: "q", language: "", page: 1).absoluteString
+        let json = #"{"next":null,"results":[{"id":1342,"title":"Pride and Prejudice","authors":[],"languages":["en"],"subjects":[],"formats":{},"copyright":false},{"id":2,"title":"Other Pride","authors":[],"languages":["en"],"subjects":[],"formats":{},"copyright":false}]}"#
+        CatalogStubProtocol.set([full: (0, ""), broad: (200, json), "openlibrary.org": (200, #"{"numFound":0,"docs":[]}"#)])
+        let result = await service().search("pride and prejudice")
+        XCTAssertEqual(result.books.map(\.id), ["gutenberg:1342"]); XCTAssertTrue(result.messages.isEmpty)
+    }
+    func testHTTPAccessDenialDoesNotRetryABroaderQuery() async {
+        let full = CatalogService.gutenbergURL("a book", field: "q", language: "", page: 1).absoluteString
+        let broad = CatalogService.gutenbergURL("a", field: "q", language: "", page: 1).absoluteString
+        CatalogStubProtocol.set([full: (403, "{}"), broad: (200, #"{"next":null,"results":[]}"#), "openlibrary.org": (200, #"{"numFound":0,"docs":[]}"#)])
+        let result = await service().search("a book")
+        XCTAssertTrue(result.books.isEmpty); XCTAssertEqual(result.messages.count, 1)
     }
     func testFailedSourceKeepsItsCursorForRetry() async {
         CatalogStubProtocol.set(["gutendex.com": (200, #"{"next":null,"results":[]}"#), "openlibrary.org": (503, "{}")])

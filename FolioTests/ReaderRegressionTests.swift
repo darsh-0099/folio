@@ -40,16 +40,32 @@ import ReadiumNavigator
     }
 }
 
+/// The reader is laid out inside simulated safe bounds. This keeps the host
+/// simulator's portrait notch from being applied to the wide test container.
+@MainActor private final class RenderingWindow: UIWindow {
+    override var safeAreaInsets: UIEdgeInsets { .zero }
+}
+
 /// Exercises actual Readium/WKWebView layout. The old 110x setting fails these
 /// assertions even though the web view opens and navigation buttons work.
 @MainActor final class ReaderRenderingTests: XCTestCase {
     private let keys = ["readerSize", "readerLine", "readerMargin", "readerFont", "readerTheme", "readerScroll"]
     private func metrics(_ controller: EPUBController, width: Double, minimumFont: Double = 10, maximumFont: Double = 42, minimumHeight: Double = 0) async throws -> [String: Double] {
         let deadline = Date().addingTimeInterval(40)
-        let script = #"(() => { const p = document.querySelector('p'); if (!p) return null; const rect = p.getBoundingClientRect(); return {font: parseFloat(getComputedStyle(p).fontSize), width: innerWidth, scale: visualViewport ? visualViewport.scale : 1, paragraphWidth: rect.width, height: innerHeight}; })()"#
+        let script = #"""
+        (() => {
+            const p = document.querySelector('p'); if (!p) return null;
+            const range = document.createRange(); range.selectNodeContents(p);
+            const lines = Array.from(range.getClientRects()).filter(r => r.width > 0);
+            const visible = lines.filter(r => r.left < innerWidth && r.right > 0 && r.top < innerHeight && r.bottom > 0);
+            return {font: parseFloat(getComputedStyle(p).fontSize), width: innerWidth,
+                scale: visualViewport ? visualViewport.scale : 1,
+                lineWidth: Math.max(...lines.map(r => r.width)), visibleLines: visible.length, height: innerHeight};
+        })()
+        """#
         var last: [String: Double] = [:]
         while Date() < deadline {
-            if let navigator = controller.navigator, let result = try? await navigator.evaluateJavaScript(script).get(), let numbers = result as? [String: NSNumber] {
+            if let navigator = controller.navigator, navigator.currentLocation != nil, let result = try? await navigator.evaluateJavaScript(script).get(), let numbers = result as? [String: NSNumber] {
                 last = numbers.mapValues(\.doubleValue)
                 if let font = last["font"], font >= minimumFont, font <= maximumFont, abs((last["width"] ?? 0) - width) < 4, (last["height"] ?? 0) > minimumHeight { return last }
             }
@@ -71,7 +87,7 @@ import ReadiumNavigator
         defer { try? LibraryFiles.remove(record) }
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let previous = scene.windows.first { $0.isKeyWindow }
-        let window = UIWindow(windowScene: scene)
+        let window = RenderingWindow(windowScene: scene)
         let host = UIViewController(); window.rootViewController = host
         let reader = EPUBController(record: record, context: context)
         let navigation = UINavigationController(rootViewController: reader); navigation.setNavigationBarHidden(true, animated: false)
@@ -82,14 +98,17 @@ import ReadiumNavigator
         defer { reader.clock?.stop(); window.isHidden = true; window.rootViewController = nil; previous?.makeKeyAndVisible() }
         let first = try await metrics(reader, width: Double(width))
         XCTAssertEqual(try XCTUnwrap(first["scale"]), 1, accuracy: 0.05)
-        XCTAssertGreaterThan(try XCTUnwrap(first["paragraphWidth"]), 60)
-        XCTAssertLessThanOrEqual(try XCTUnwrap(first["paragraphWidth"]), Double(width) + 2)
+        XCTAssertGreaterThan(try XCTUnwrap(first["lineWidth"]), 60)
+        XCTAssertLessThanOrEqual(try XCTUnwrap(first["lineWidth"]), Double(width) + 2)
+        XCTAssertGreaterThan(try XCTUnwrap(first["visibleLines"]), 0, "The first paragraph must actually be visible")
+        print("FOLIO_RENDER_METRICS \(Int(width))x\(Int(height)): \(first)")
         attach(reader, name: "Reader-\(Int(width))x\(Int(height))-110-percent")
         let normalHeight = try XCTUnwrap(first["height"])
         reader.toggleFocus(); host.view.layoutIfNeeded()
         let expanded = try await metrics(reader, width: Double(width), minimumHeight: normalHeight + 20)
         XCTAssertTrue(reader.chrome.header.isHidden); XCTAssertFalse(reader.chrome.reveal.isHidden)
         XCTAssertGreaterThan(try XCTUnwrap(expanded["height"]), normalHeight)
+        attach(reader, name: "Reader-\(Int(width))x\(Int(height))-focus")
         reader.toggleFocus(); host.view.layoutIfNeeded()
         if adjustSize {
             defaults.set(220.0, forKey: "readerSize"); reader.applyAppearance()

@@ -38,10 +38,10 @@ struct ReaderAppearance: View {
             VStack(alignment: .leading, spacing: 24) {
                 VStack(alignment: .leading, spacing: 10) {
                     Text("A little room to get lost.")
-                        .font(.system(size: 22, weight: .regular, design: font == "Sans" ? .default : .serif))
+                        .font(.system(size: 22 * size / 110, weight: .regular, design: font == "Sans" ? .default : .serif))
                     Text("Settle into a page that feels right for you.")
-                        .font(.system(size: 16, design: font == "Sans" ? .default : .serif))
-                        .lineSpacing(5)
+                        .font(.system(size: 16 * size / 110, design: font == "Sans" ? .default : .serif))
+                        .lineSpacing(max(0, (line - 1) * 10))
                 }.foregroundStyle(theme == "dark" ? .white : .black.opacity(0.85))
                     .frame(maxWidth: .infinity, alignment: .leading).padding(22)
                     .background(paper, in: RoundedRectangle(cornerRadius: 20))

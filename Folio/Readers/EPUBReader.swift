@@ -55,7 +55,8 @@ struct EPUBReader: UIViewControllerRepresentable {
             self.publication = publication
             let location = record.locator.flatMap { try? Locator(jsonString: $0) }
             let config = EPUBNavigatorViewController.Configuration(preferences: ReaderSettings.preferences,
-                editingActions: EditingAction.defaultActions + [EditingAction(title: "Highlight", action: #selector(highlight)), EditingAction(title: "Add Note", action: #selector(addNote)), EditingAction(title: "Read Aloud", action: #selector(speakSelection))])
+                editingActions: EditingAction.defaultActions + [EditingAction(title: "Highlight", action: #selector(highlight)), EditingAction(title: "Add Note", action: #selector(addNote)), EditingAction(title: "Read Aloud", action: #selector(speakSelection))],
+                contentInset: [.compact: (top: 0, bottom: 0), .regular: (top: 0, bottom: 0)])
             let navigator = try EPUBNavigatorViewController(publication: publication, initialLocation: location, config: config, httpServer: ReaderEngine.shared.server)
             self.navigator = navigator; navigator.delegate = self
             addChild(navigator); view.addSubview(navigator.view); navigator.view.translatesAutoresizingMaskIntoConstraints = false

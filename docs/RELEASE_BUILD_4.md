@@ -16,7 +16,9 @@ Readium and save render captures; unit tests separately cover preference convers
 
 ## Reader UI
 
-- Compact header and a rounded material toolbar replace the crowded navigation bar.
+- Compact header and a smaller rounded material toolbar replace the crowded navigation
+  bar. Readium's extra application-bar padding is disabled; physical device insets
+  remain managed by the toolkit.
 - Chapter label and locator-based percentage, direct page buttons, search, bookmarks
   and reading style controls. No invented page counts or scroll-offset progress.
 - Focus mode hides the controls and expands the actual book viewport; a visible button
@@ -28,6 +30,10 @@ Readium and save render captures; unit tests separately cover preference convers
   and selected-text speech still use the existing native Readium functions.
 - Warmer adaptive catalog/library surfaces, revised discovery typography, smaller-device
   cover grids, and centered book details with full-width reading/download actions.
+
+- Default Gutendex browsing uses its base API URL. If a multiword search times out,
+  one broader live API request is filtered against every original search term. HTTP
+  access denials are not retried this way; public-domain checks remain unchanged.
 
 ## Verification
 
