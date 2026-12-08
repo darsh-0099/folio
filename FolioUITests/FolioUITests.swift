@@ -85,7 +85,8 @@ final class FolioUITests: XCTestCase {
             throw XCTSkip("Live Gutendex timed out. Reader rendering/offline tests run separately; search/download flow is unverified for this run. See attached diagnostics.")
         }
         XCTAssertTrue(found, "Live Gutenberg search did not return #1342; see catalog diagnostic"); book.tap()
-        let download = app.buttons["download.epub"].firstMatch
+        // Exercise a real compact EPUB; illustrated scans can be tens of MB.
+        let download = app.buttons["download.epub.compact"].firstMatch
         for _ in 0..<5 where !download.isHittable { app.swipeUp() }
         if download.exists { download.tap() }
         let read = app.buttons["reader.open"]

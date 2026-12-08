@@ -59,7 +59,7 @@ final class OPDSTests: XCTestCase {
     }
     func testOfficialRightsAndFormatsPreferEPUB3WithImages() throws {
         let b = try XCTUnwrap(GutenbergOPDS.parse(fixture("edition")).books.first)
-        XCTAssertEqual(b.files.count, 1); XCTAssertTrue(b.files[0].url.path.contains("epub3.images")); XCTAssertEqual(b.authors, ["Austen, Jane"])
+        XCTAssertEqual(b.files.count, 2); XCTAssertTrue(b.files[0].url.path.contains("epub3.images")); XCTAssertEqual(b.authors, ["Austen, Jane"])
         XCTAssertNil(b.year, "Gutenberg issue date is not the work's first publication year")
         XCTAssertTrue(b.subjects.contains("Love stories")); XCTAssertEqual(b.languages, ["en"])
     }

@@ -52,6 +52,12 @@ struct BookFile: Codable, Hashable, Identifiable, Sendable {
     var md5: String?
     var catalogSizeIsAdvisory: Bool?
     var id: String { url.absoluteString }
+    var isCompactEPUB: Bool { format == "epub" && url.path.hasSuffix(".epub.noimages") }
+    var downloadLabel: String {
+        let name = isCompactEPUB ? "EPUB · Text only" : format == "epub" && url.path.contains(".images") ? "EPUB · Illustrated" : format.uppercased()
+        guard let expectedBytes, expectedBytes > 0 else { return name }
+        return name + " · about " + ByteCountFormatter.string(fromByteCount: expectedBytes, countStyle: .file)
+    }
     static func deduplicate(_ files: [BookFile]) -> [BookFile] {
         var seen = Set<URL>()
         return files.filter { seen.insert($0.url).inserted }
@@ -119,9 +125,12 @@ enum GutenbergMirror {
               ["www.gutenberg.org", "gutenberg.org"].contains(original.host?.lowercased() ?? ""),
               original.query == nil, original.fragment == nil, original.user == nil, original.password == nil, original.port == nil else { return nil }
         let name = original.lastPathComponent.components(separatedBy: ".")
-        guard name.count == 3, name[1] == "epub3", name[2] == "images", let id = Int(name[0]), id > 0,
-              original.path == "/ebooks/\(id).epub3.images" else { return nil }
-        return URL(string: "https://gutenberg.pglaf.org/cache/epub/\(id)/pg\(id)-images-3.epub")
+        guard name.count == 3, let id = Int(name[0]), id > 0 else { return nil }
+        let filename: String
+        if name[1] == "epub3", name[2] == "images", original.path == "/ebooks/\(id).epub3.images" { filename = "pg\(id)-images-3.epub" }
+        else if name[1] == "epub", name[2] == "noimages", original.path == "/ebooks/\(id).epub.noimages" { filename = "pg\(id).epub" }
+        else { return nil }
+        return URL(string: "https://gutenberg.pglaf.org/cache/epub/\(id)/\(filename)")
     }
     static func errorMessage(status: Int) -> String {
         switch status {

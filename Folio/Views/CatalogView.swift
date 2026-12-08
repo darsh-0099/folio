@@ -134,7 +134,7 @@ struct CatalogView: View {
         let visible = model.visibleBooks
         VStack(alignment: .leading, spacing: 16) {
             HStack { Text(model.query.isEmpty ? "On the shelves" : "Found between the pages").font(.system(.title2, design: .serif, weight: .semibold)).foregroundStyle(FolioStyle.ink); Spacer() }
-            if !model.books.isEmpty { Text(model.filters.availability == .downloadable ? "\(visible.count) confirmed free editions · sorting uses available metadata" : "\(visible.count) of \(model.books.count) loaded editions · detailed sorting uses available metadata").font(.caption2).foregroundStyle(FolioStyle.muted) }
+            if !model.books.isEmpty { Text(model.filters.availability == .downloadable ? "\(visible.count) confirmed free editions loaded · sorting uses available metadata" : "\(visible.count) of \(model.books.count) loaded editions · detailed sorting uses available metadata").font(.caption2).foregroundStyle(FolioStyle.muted) }
             if visible.isEmpty && !model.loading {
                 ContentUnavailableView(model.messages.isEmpty ? "A different shelf, perhaps?" : "Some shelves are resting", systemImage: "books.vertical", description: Text(model.filters.activeCount > 0 ? "Try fewer filters. Books with unknown length, year or rating may be excluded." : model.messages.isEmpty ? "No matching free edition was confirmed. Try a title or author, or select Broader catalog in Filters to check external borrowing and find alternatives." : "Retry shortly. Downloaded books in your library are still available."))
                 if model.filters.activeCount > 0 { Button("Clear filters") { model.resetFilters() } }

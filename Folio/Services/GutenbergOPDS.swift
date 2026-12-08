@@ -87,7 +87,9 @@ enum GutenbergOPDS {
                 let candidates = permitted.flatMap(\.links).filter { $0.type == "application/epub+zip" && ($0.url.path.hasPrefix("/ebooks/\(id).") || $0.url.path.hasPrefix("/cache/epub/\(id)/")) && ["http://opds-spec.org/acquisition", "http://opds-spec.org/acquisition/open-access"].contains($0.rel) }
                 func rank(_ link: Link) -> Int { link.url.path.contains("epub3.images") ? 3 : link.url.path.contains("epub.images") ? 2 : 1 }
                 let preferred = candidates.sorted { rank($0) > rank($1) }.first
-                let files = preferred.map { [BookFile(url: $0.url, format: "epub", rights: "Project Gutenberg: public domain in the USA; check local law.", expectedBytes: $0.bytes.flatMap { $0 > 0 ? $0 : nil }, catalogSizeIsAdvisory: true)] } ?? []
+                var selected = preferred.map { [$0] } ?? []
+                if let compact = candidates.first(where: { $0.url.path.hasSuffix(".epub.noimages") }), !selected.contains(where: { $0.url == compact.url }) { selected.append(compact) }
+                let files = selected.map { BookFile(url: $0.url, format: "epub", rights: "Project Gutenberg: public domain in the USA; check local law.", expectedBytes: $0.bytes.flatMap { $0 > 0 ? $0 : nil }, catalogSizeIsAdvisory: true) }
                 let authors = group.flatMap(\.authors)
                 var seenAuthors = Set<String>()
                 let names = authors.isEmpty && first.rights.isEmpty && !first.content.isEmpty ? [first.content] : authors.filter { seenAuthors.insert($0).inserted }

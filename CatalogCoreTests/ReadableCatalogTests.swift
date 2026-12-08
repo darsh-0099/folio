@@ -26,7 +26,7 @@ final class ReadableCatalogTests: XCTestCase {
     func testDefaultShelvesExcludeMetadataLoansAndUnsupportedFiles() throws {
         let confirmed = try XCTUnwrap(GutenbergOPDS.parse(fixture("edition")).books.first)
         var metadata = confirmed; metadata.id = "metadata"; metadata.files = []; metadata.availability = "Borrow through source"
-        var unsupported = confirmed; unsupported.id = "unsupported"; unsupported.files[0].format = "mobi"
+        var unsupported = confirmed; unsupported.id = "unsupported"; unsupported.files = Array(unsupported.files.prefix(1)); unsupported.files[0].format = "mobi"
         let f = CatalogFilters(); XCTAssertEqual(f.availability, .downloadable); XCTAssertEqual(f.activeCount, 0)
         XCTAssertEqual(CatalogQuery.select([confirmed, metadata, unsupported], filters: f, sort: .title).map(\.id), [confirmed.id])
         XCTAssertEqual(CatalogQuery.select([confirmed, metadata, unsupported], filters: .broadCatalog, sort: .title).count, 3)
@@ -47,6 +47,20 @@ final class ReadableCatalogTests: XCTestCase {
         XCTAssertTrue(q.contains("creator:(\"Jane\" AND \"Austen\")"))
         XCTAssertTrue(q.contains("licenseurl:")); XCTAssertTrue(q.contains("creativecommons.org/publicdomain/zero/1.0/"))
         var missingAuthor = b; missingAuthor.authors = []; XCTAssertNil(CatalogService.archiveEditionSearchURL(for: missingAuthor))
+    }
+    func testMetadataOnlyPagesDoNotOfferMoreEmptyFreeShelves() {
+        var c = CatalogCursor(gutenberg: nil, openLibrary: 2)
+        XCTAssertTrue(c.hasMore(for: .all)); XCTAssertFalse(c.hasMore(for: .downloadable))
+        c.openStax = 2; XCTAssertTrue(c.hasMore(for: .downloadable))
+        c.openStax = nil; c.gutenberg = 2; XCTAssertTrue(c.hasMore(for: .downloadable))
+    }
+    func testCompactEPUBRetainsRightsAndMaintenanceFallbackDoesNotBypassAccessErrors() throws {
+        let b = try XCTUnwrap(GutenbergOPDS.parse(fixture("edition")).books.first)
+        let compact = try XCTUnwrap(b.files.first(where: \.isCompactEPUB))
+        XCTAssertLessThan(try XCTUnwrap(compact.expectedBytes), 1_000_000)
+        XCTAssertTrue(compact.rights.contains("public domain")); XCTAssertTrue(compact.downloadLabel.contains("Text only"))
+        XCTAssertEqual(GutenbergMirror.url(for: compact.url, status: 503)?.absoluteString, "https://gutenberg.pglaf.org/cache/epub/1342/pg1342.epub")
+        for status in [401, 403, 404, 429] { XCTAssertNil(GutenbergMirror.url(for: compact.url, status: status)) }
     }
     func testPartialVerificationDoesNotConsumeTheNextPage() {
         var c = CatalogCursor(openStax: 1)

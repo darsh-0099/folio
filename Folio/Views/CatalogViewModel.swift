@@ -44,7 +44,7 @@ struct CatalogRequest: Equatable {
             if snapshot.source != nil && snapshot.source != .openLibrary { cursor.openLibrary = nil }
             if snapshot.source != nil && snapshot.source != .openStax { cursor.openStax = nil }
             books = Book.deduplicate((sourceBooks[.gutenberg] ?? []) + (sourceBooks[.openStax] ?? []) + (sourceBooks[.openLibrary] ?? []))
-            hasMore = cursor.hasMore
+            hasMore = cursor.hasMore(for: snapshot.availability)
         }
     }
     func chooseGenre(_ genre: String) { filters.genre = filters.genre == genre ? "" : genre }

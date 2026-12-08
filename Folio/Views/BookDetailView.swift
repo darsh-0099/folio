@@ -37,7 +37,7 @@ struct BookDetailView: View {
                 } else if record?.isDownloaded != true {
                     ForEach(book.files) { file in
                         VStack(alignment: .leading) {
-                            Button { perform { try downloads.start(file, book: book) } } label: { Label("Download \(file.format.uppercased())", systemImage: "arrow.down.circle").frame(maxWidth: .infinity).padding(.vertical, 7) }.buttonStyle(.borderedProminent).foregroundStyle(FolioStyle.onAccent).accessibilityIdentifier("download.\(file.format)")
+                            Button { perform { try downloads.start(file, book: book) } } label: { Label("Download \(file.downloadLabel)", systemImage: "arrow.down.circle").frame(maxWidth: .infinity).padding(.vertical, 7) }.buttonStyle(.borderedProminent).foregroundStyle(FolioStyle.onAccent).accessibilityIdentifier("download.\(file.format)\(file.isCompactEPUB ? ".compact" : "")")
                             Text(file.rights).font(.caption).foregroundStyle(.secondary)
                         }
                     }

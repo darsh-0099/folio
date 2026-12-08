@@ -10,6 +10,7 @@ struct CatalogCursor: Equatable, Sendable {
     var openStax: Int? = nil
     var gutenbergRoute: GutenbergRoute = .official
     var hasMore: Bool { gutenberg != nil || openLibrary != nil || openStax != nil }
+    func hasMore(for availability: CatalogAvailability) -> Bool { availability == .downloadable ? gutenberg != nil || openStax != nil : hasMore }
     mutating func apply(_ update: CatalogUpdate) {
         guard !update.isPartial else { return }
         if update.source == .gutenberg { gutenberg = update.next; if let route = update.route { gutenbergRoute = route } }
