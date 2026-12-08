@@ -299,13 +299,22 @@ extension CatalogService {
         let page = await openStaxSearch(original.title, field: "title", page: 1, genre: "")
         return FreeEditionResult(books: page.books.filter { original.matchesWork($0) && $0.hasReadableDownload }, messages: page.error.map { [$0] } ?? [])
     }
-    private func matchingArchive(_ original: Book) async -> FreeEditionResult {
-        guard let author = original.authors.first, !author.isEmpty else { return FreeEditionResult() }
+    static func archiveEditionSearchURL(for original: Book) -> URL? {
+        guard let author = original.authors.first else { return nil }
+        let names = author.components(separatedBy: CharacterSet.letters.inverted).filter { !$0.isEmpty }.prefix(8)
+        guard !names.isEmpty else { return nil }
         func quoted(_ value: String) -> String { "\"" + value.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") + "\"" }
+        let creators = names.map(quoted).joined(separator: " AND ")
+        let paths = ["publicdomain/zero/1.0", "publicdomain/mark/1.0", "licenses/by/4.0", "licenses/by-sa/4.0"]
+        let licenses = ["https", "http"].flatMap { scheme in paths.map { "licenseurl:" + quoted("\(scheme)://creativecommons.org/\($0)/") } }.joined(separator: " OR ")
         var c = URLComponents(string: "https://archive.org/advancedsearch.php")!
-        c.queryItems = [.init(name: "q", value: "title:\(quoted(original.title)) AND creator:\(quoted(author)) AND mediatype:texts"), .init(name: "output", value: "json"), .init(name: "rows", value: "5")] + ["identifier", "title", "creator"].map { URLQueryItem(name: "fl[]", value: $0) }
+        c.queryItems = [.init(name: "q", value: "title:\(quoted(original.title)) AND creator:(\(creators)) AND mediatype:texts AND (\(licenses))"), .init(name: "output", value: "json"), .init(name: "rows", value: "5")] + ["identifier", "title", "creator"].map { URLQueryItem(name: "fl[]", value: $0) }
+        return c.url
+    }
+    private func matchingArchive(_ original: Book) async -> FreeEditionResult {
+        guard let url = Self.archiveEditionSearchURL(for: original) else { return FreeEditionResult() }
         do {
-            let page: ArchiveSearchPage = try await get(c.url!)
+            let page: ArchiveSearchPage = try await get(url)
             var result = FreeEditionResult()
             for var candidate in page.response.docs.compactMap(\.book).filter({ original.matchesWork($0) }) {
                 try Task.checkCancellation()

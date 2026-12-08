@@ -48,21 +48,7 @@ struct BookDetailView: View {
                     Button("Remove from Library", role: .destructive) { confirmRemove = true }
                         .disabled(record.isDownloading)
                 } else { Button("Add to Library", systemImage: "plus") { perform { _ = try LibraryRepository.save(book, context: context) } }.buttonStyle(.bordered) }
-                if book.files.isEmpty && record?.isDownloaded != true {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Label(book.availability.contains("Borrow") ? "External borrowing only" : "No free download confirmed for this edition", systemImage: "info.circle").font(.headline)
-                        Text("A catalog record does not always include a downloadable book. Check other legal sources for a matching free edition.").font(.callout).foregroundStyle(FolioStyle.muted)
-                        Button("Find a free edition", systemImage: "magnifyingglass") { freeSearchRevision += 1 }.buttonStyle(.borderedProminent).foregroundStyle(FolioStyle.onAccent).disabled(findingFree).accessibilityIdentifier("edition.findFree")
-                        if findingFree { ProgressView("Checking Gutenberg, OpenStax and Archive…") }
-                        if let result = freeSearch {
-                            ForEach(result.books) { edition in
-                                NavigationLink { BookDetailView(book: edition) } label: { Label("\(edition.origin) · Free \(edition.files.first?.format.uppercased() ?? "ebook")", systemImage: "book") }.accessibilityIdentifier("edition.free.\(edition.id)")
-                            }
-                            if result.books.isEmpty && !findingFree { Text("No matching free edition confirmed. You can still use the source link for authorized borrowing or access.").font(.callout).foregroundStyle(FolioStyle.muted) }
-                            ForEach(Array(result.messages.enumerated()), id: \.offset) { _, message in Text(message).font(.caption).foregroundStyle(FolioStyle.muted) }
-                        }
-                    }.padding(16).background(FolioStyle.surface, in: RoundedRectangle(cornerRadius: 14))
-                }
+                freeEditionSection
                 if loading { ProgressView("Checking edition metadata…") }
                 if let error { Text(error).foregroundStyle(.red); Button("Retry metadata") { Task { await enrich() } } }
                 if !book.alternateEditions.isEmpty {
@@ -77,7 +63,7 @@ struct BookDetailView: View {
                 Text("About this edition").font(.title2.bold())
                 Text(book.summary.isEmpty ? "No description supplied." : book.summary).textSelection(.enabled)
                 LabeledContent("Source", value: book.origin)
-                if let year = book.catalogYear { LabeledContent("First published", value: String(year)) }
+                if let year = book.catalogYear { LabeledContent(book.origin == "OpenStax" ? "Edition published" : "First published", value: String(year)) }
                 if let pages = book.catalogPages { LabeledContent("Length estimate", value: "About \(pages) pages") }
                 if let rating = book.catalogRating {
                     LabeledContent("Open Library readers", value: "\(rating.formatted(.number.precision(.fractionLength(1)))) / 5")
@@ -110,6 +96,23 @@ struct BookDetailView: View {
                 guard !Task.isCancelled else { return }; freeSearch = result
             }
             .fullScreenCover(item: $reader) { ReaderDestination(record: $0) }
+    }
+    @ViewBuilder private var freeEditionSection: some View {
+    if book.files.isEmpty && record?.isDownloaded != true {
+        VStack(alignment: .leading, spacing: 10) {
+            Label(book.availability.contains("Borrow") ? "External borrowing only" : "No free download confirmed for this edition", systemImage: "info.circle").font(.headline)
+            Text("A catalog record does not always include a downloadable book. Check other legal sources for a matching free edition.").font(.callout).foregroundStyle(FolioStyle.muted)
+            Button("Find a free edition", systemImage: "magnifyingglass") { freeSearchRevision += 1 }.buttonStyle(.borderedProminent).foregroundStyle(FolioStyle.onAccent).disabled(findingFree).accessibilityIdentifier("edition.findFree")
+            if findingFree { ProgressView("Checking Gutenberg, OpenStax and Archive…") }
+            if let result = freeSearch {
+                ForEach(result.books) { edition in
+                    NavigationLink { BookDetailView(book: edition) } label: { Label("\(edition.origin) · Free \(edition.files.first?.format.uppercased() ?? "ebook")", systemImage: "book") }.accessibilityIdentifier("edition.free.\(edition.id)")
+                }
+                if result.books.isEmpty && !findingFree { Text("No matching free edition confirmed. You can still use the source link for authorized borrowing or access.").font(.callout).foregroundStyle(FolioStyle.muted) }
+                ForEach(Array(result.messages.enumerated()), id: \.offset) { _, message in Text(message).font(.caption).foregroundStyle(FolioStyle.muted) }
+            }
+        }.padding(16).background(FolioStyle.surface, in: RoundedRectangle(cornerRadius: 14))
+    }
     }
     func perform(_ work: () throws -> Void) { do { try work() } catch { self.error = error.localizedDescription } }
     func enrich() async {

@@ -40,6 +40,14 @@ final class ReadableCatalogTests: XCTestCase {
         a = b; a.authors = []; XCTAssertFalse(b.matchesWork(a))
         a = b; a.title = "Prejudice and Pride"; XCTAssertFalse(b.matchesWork(a))
     }
+    func testArchiveLookupFindsReorderedAuthorsAndPrioritizesLicensedCandidates() throws {
+        let b = Book(id: "test", title: "Pride and Prejudice", authors: ["Jane Austen"], source: URL(string: "https://openlibrary.org")!, origin: "Open Library")
+        let url = try XCTUnwrap(CatalogService.archiveEditionSearchURL(for: b))
+        let q = try XCTUnwrap(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "q" }?.value)
+        XCTAssertTrue(q.contains("creator:(\"Jane\" AND \"Austen\")"))
+        XCTAssertTrue(q.contains("licenseurl:")); XCTAssertTrue(q.contains("creativecommons.org/publicdomain/zero/1.0/"))
+        var missingAuthor = b; missingAuthor.authors = []; XCTAssertNil(CatalogService.archiveEditionSearchURL(for: missingAuthor))
+    }
     func testPartialVerificationDoesNotConsumeTheNextPage() {
         var c = CatalogCursor(openStax: 1)
         c.apply(CatalogUpdate(source: .gutenberg, next: 2, isPartial: true)); XCTAssertEqual(c.gutenberg, 1)

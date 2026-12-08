@@ -44,7 +44,7 @@ struct CatalogFiltersView: View {
                 }.listRowBackground(FolioStyle.surface)
                 Section {
                     HStack { numberField("From year", text: $minYear); Text("to").foregroundStyle(FolioStyle.muted); numberField("To year", text: $maxYear) }
-                } header: { Text("First published") } footer: { Text("The work’s first publication year, where reported. Gutenberg’s upload date is not used as a publication year.") }
+                } header: { Text("Publication year") } footer: { Text("Open Library reports the work’s first publication year; OpenStax reports the edition’s publication year. Gutenberg’s upload date is not used.") }
                     .listRowBackground(FolioStyle.surface)
                 Section {
                     HStack { numberField("Min pages", text: $minPages); Text("to").foregroundStyle(FolioStyle.muted); numberField("Max pages", text: $maxPages) }
