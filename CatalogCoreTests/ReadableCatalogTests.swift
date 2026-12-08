@@ -38,6 +38,7 @@ final class ReadableCatalogTests: XCTestCase {
         a = b; a.title += " Study Guide"; XCTAssertFalse(b.matchesWork(a))
         a = b; a.languages = ["fr"]; XCTAssertFalse(b.matchesWork(a))
         a = b; a.authors = []; XCTAssertFalse(b.matchesWork(a))
+        a = b; a.title = "Prejudice and Pride"; XCTAssertFalse(b.matchesWork(a))
     }
     func testPartialVerificationDoesNotConsumeTheNextPage() {
         var c = CatalogCursor(openStax: 1)

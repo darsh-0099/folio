@@ -56,9 +56,10 @@ extension Book {
     }
     func matchesWork(_ other: Book) -> Bool {
         func words(_ text: String, names: Bool = false) -> String {
-            text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "en_US_POSIX"))
+            let tokens = text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "en_US_POSIX"))
                 .components(separatedBy: (names ? CharacterSet.letters : CharacterSet.alphanumerics).inverted)
-                .filter { !$0.isEmpty }.sorted().joined(separator: " ")
+                .filter { !$0.isEmpty }
+            return (names ? tokens.sorted() : tokens).joined(separator: " ")
         }
         guard words(title) == words(other.title), !authors.isEmpty, !other.authors.isEmpty,
               authors.contains(where: { a in other.authors.contains { !words(a, names: true).isEmpty && words(a, names: true) == words($0, names: true) } }) else { return false }
