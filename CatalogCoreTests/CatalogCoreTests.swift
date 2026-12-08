@@ -117,4 +117,29 @@ final class ProgressiveSearchTests: XCTestCase {
         try? await Task.sleep(for: .milliseconds(100))
         XCTAssertTrue(StreamStub.didCancel())
     }
+    func testCancelledTypeAheadDoesNotReserveFutureRateLimitSlots() async throws {
+        let config = URLSessionConfiguration.ephemeral; config.protocolClasses = [StreamStub.self]
+        let service = CatalogService(session: URLSession(configuration: config))
+        _ = try await service.get(URL(string: "https://openlibrary.org/test?query=initial")!, as: OpenLibraryPage.self)
+        let waiting = (1...5).map { index in Task { try await service.get(URL(string: "https://openlibrary.org/test?query=\(index)")!, as: OpenLibraryPage.self) } }
+        try await Task.sleep(for: .milliseconds(50))
+        waiting.forEach { $0.cancel() }
+        for task in waiting { _ = await task.result }
+        let start = Date()
+        _ = try await service.get(URL(string: "https://openlibrary.org/test?query=latest")!, as: OpenLibraryPage.self)
+        XCTAssertLessThan(Date().timeIntervalSince(start), 2.5, "Cancelled requests must not queue six seconds of unused throttle slots")
+    }
+
+}
+
+final class TransferIntegrityTests: XCTestCase {
+    func testPartialIdentityTransferAndEmptyFilesAreRejected() {
+        XCTAssertThrowsError(try TransferIntegrity.check(bytes: 50, declaredLength: 100, contentEncoding: nil))
+        XCTAssertThrowsError(try TransferIntegrity.check(bytes: 0, declaredLength: -1, contentEncoding: nil))
+    }
+    func testCompleteAndDecodedTransfersUseTheCorrectLengthSemantics() {
+        XCTAssertNoThrow(try TransferIntegrity.check(bytes: 100, declaredLength: 100, contentEncoding: nil))
+        XCTAssertNoThrow(try TransferIntegrity.check(bytes: 200, declaredLength: 100, contentEncoding: "gzip"))
+        XCTAssertNoThrow(try TransferIntegrity.check(bytes: 100, declaredLength: -1, contentEncoding: nil))
+    }
 }

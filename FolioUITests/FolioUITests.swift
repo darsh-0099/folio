@@ -26,6 +26,7 @@ final class FolioUITests: XCTestCase {
         let short = app.buttons["Under 200"]
         for _ in 0..<5 where !short.isHittable { app.swipeUp() }
         XCTAssertTrue(short.waitForExistence(timeout: 10)); short.tap()
+        let filterCapture = XCTAttachment(screenshot: app.screenshot()); filterCapture.name = "Folio — length, year and rating filters"; filterCapture.lifetime = .keepAlways; add(filterCapture)
         app.buttons["filters.apply"].tap()
         XCTAssertTrue(app.buttons["catalog.filters"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["catalog.filters"].label.contains("2"))

@@ -9,6 +9,7 @@ struct CatalogView: View {
     @Query private var library: [LibraryBook]
     @State private var filtersPresented = false
     @State private var reader: LibraryBook?
+    @FocusState private var queryFocused: Bool
     private var continuing: LibraryBook? { library.filter { $0.isDownloaded && $0.lastRead != nil && !$0.completed }.max { ($0.lastRead ?? .distantPast) < ($1.lastRead ?? .distantPast) } }
     var body: some View {
         NavigationStack {
@@ -53,9 +54,9 @@ struct CatalogView: View {
             Image(systemName: "magnifyingglass").foregroundStyle(FolioStyle.muted).accessibilityHidden(true)
             TextField("Books, authors, a little curiosity…", text: $model.query)
                 .textInputAutocapitalization(.never).autocorrectionDisabled().submitLabel(.search)
-                .onSubmit { model.retry() }.accessibilityLabel("Search books, authors or subjects").accessibilityIdentifier("catalog.query")
+                .focused($queryFocused).onSubmit { queryFocused = false; model.retry() }.accessibilityLabel("Search books, authors or subjects").accessibilityIdentifier("catalog.query")
             if !model.query.isEmpty { Button { model.query = "" } label: { Image(systemName: "xmark.circle.fill") }.accessibilityLabel("Clear search") }
-            Button { model.retry() } label: { Image(systemName: "arrow.right.circle.fill").font(.title3).frame(width: 32, height: 44) }.accessibilityLabel("Search now")
+            Button { queryFocused = false; model.retry() } label: { Image(systemName: "arrow.right.circle.fill").font(.title3).frame(width: 32, height: 44) }.accessibilityLabel("Search now")
         }.padding(.leading, 16).padding(.trailing, 8).background(FolioStyle.surface, in: RoundedRectangle(cornerRadius: 14))
             .overlay(RoundedRectangle(cornerRadius: 14).stroke(FolioStyle.rule, lineWidth: 0.7))
     }
@@ -77,7 +78,7 @@ struct CatalogView: View {
                 Label(model.sort.rawValue, systemImage: "arrow.up.arrow.down").font(.subheadline)
             }.accessibilityIdentifier("catalog.sort")
             Spacer()
-            Button { filtersPresented = true } label: {
+            Button { queryFocused = false; filtersPresented = true } label: {
                 Label(model.filters.activeCount == 0 ? "Filters" : "Filters (\(model.filters.activeCount))", systemImage: "slider.horizontal.3")
                     .font(.subheadline.weight(.medium)).padding(.horizontal, 12).padding(.vertical, 10).background(FolioStyle.surface, in: Capsule())
             }.accessibilityIdentifier("catalog.filters")

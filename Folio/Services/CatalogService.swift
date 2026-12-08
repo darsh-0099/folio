@@ -48,11 +48,14 @@ actor CatalogService {
             return data
         }
         let host = url.host ?? ""
-        // Reserve a slot before suspension, so concurrent callers remain spaced out.
-        let slot = max(Date(), (lastRequest[host] ?? .distantPast).addingTimeInterval(1.1))
-        lastRequest[host] = slot
-        let delay = slot.timeIntervalSinceNow
-        if delay > 0 { try await Task.sleep(for: .seconds(delay)) }
+        // Only dispatched requests consume a slot. A cancelled type-ahead
+        // request must not leave a future reservation that delays the next query.
+        while true {
+            try Task.checkCancellation()
+            let delay = (lastRequest[host] ?? .distantPast).addingTimeInterval(1.1).timeIntervalSinceNow
+            if delay > 0 { try await Task.sleep(for: .seconds(delay)); continue }
+            lastRequest[host] = Date(); break
+        }
         var request = URLRequest(url: url)
         request.setValue("Folio/1.4 (https://github.com/darsh-0099/folio; personal ebook reader)", forHTTPHeaderField: "User-Agent")
         let (data, response) = try await session.data(for: request)

@@ -28,6 +28,8 @@ final class DownloadDelegate: NSObject, URLSessionDownloadDelegate, @unchecked S
                 return
             }
             guard response.url?.scheme == "https" else { throw FolioError.message("The server redirected to an insecure download URL.") }
+            let bytes = (try FileManager.default.attributesOfItem(atPath: location.path)[.size] as? NSNumber)?.int64Value ?? 0
+            try TransferIntegrity.check(bytes: bytes, declaredLength: response.expectedContentLength, contentEncoding: response.value(forHTTPHeaderField: "Content-Encoding"))
             try LibraryFiles.prepare()
             let incoming = LibraryFiles.directory.appendingPathComponent("incoming-\(UUID().uuidString).\(ticket.file.format)")
             try FileManager.default.moveItem(at: location, to: incoming)
@@ -114,7 +116,7 @@ final class DownloadDelegate: NSObject, URLSessionDownloadDelegate, @unchecked S
     }
     private func enqueue(_ ticket: DownloadTicket, url: URL) throws {
         var request = URLRequest(url: url)
-        request.setValue("Folio/1.2 (com.folio.reader)", forHTTPHeaderField: "User-Agent")
+        request.setValue("Folio/1.4 (com.folio.reader)", forHTTPHeaderField: "User-Agent")
         let description = String(data: try JSONEncoder().encode(ticket), encoding: .utf8)
         let task = session.downloadTask(with: request); task.taskDescription = description; task.resume()
     }

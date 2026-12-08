@@ -50,6 +50,7 @@ struct BookFile: Codable, Hashable, Identifiable, Sendable {
     var rights: String
     var expectedBytes: Int64?
     var md5: String?
+    var catalogSizeIsAdvisory: Bool?
     var id: String { url.absoluteString }
     static func deduplicate(_ files: [BookFile]) -> [BookFile] {
         var seen = Set<URL>()

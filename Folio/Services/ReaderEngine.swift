@@ -21,7 +21,7 @@ import CryptoKit
     func validate(_ url: URL, file: BookFile) async throws {
         let attrs = try FileManager.default.attributesOfItem(atPath: url.path)
         let bytes = (attrs[.size] as? NSNumber)?.int64Value ?? 0
-        guard bytes > 0, file.expectedBytes == nil || bytes == file.expectedBytes else { throw FolioError.message("The download is incomplete. Please retry.") }
+        guard bytes > 0, file.catalogSizeIsAdvisory == true || file.expectedBytes == nil || bytes == file.expectedBytes else { throw FolioError.message("The download is incomplete. Please retry.") }
         if let expected = file.md5 {
             let handle = try FileHandle(forReadingFrom: url); defer { try? handle.close() }
             var digest = Insecure.MD5()
