@@ -15,6 +15,7 @@
 		333F0749CCDD09E3D870119A /* CatalogDownloadTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9553753954C2803275501002 /* CatalogDownloadTests.swift */; };
 		3F1222AECA14ADC73262811B /* GutenbergOPDS.swift in Sources */ = {isa = PBXBuildFile; fileRef = 791547FD1E8E2AEA944BD1BE /* GutenbergOPDS.swift */; };
 		4E3D108373DC8902468B68A9 /* Book.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4EAFC860D7CC6DE92E413E5A /* Book.swift */; };
+		4FC0957B8E62439996C3D737 /* OpenStaxCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB840C1B7B57544053828450 /* OpenStaxCatalog.swift */; };
 		5487119509343443FA6217D8 /* CatalogFiltersView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEB870AD4A015D5976B572B6 /* CatalogFiltersView.swift */; };
 		5D66D20231FB94CF147E9066 /* ReadiumShared in Frameworks */ = {isa = PBXBuildFile; productRef = 28E04A1FA20F6176F1634321 /* ReadiumShared */; };
 		67CCE0A5B8A3B6D30755169C /* ReadiumStreamer in Frameworks */ = {isa = PBXBuildFile; productRef = D5BA1084E0647165F39AC070 /* ReadiumStreamer */; };
@@ -92,6 +93,7 @@
 		B74AFF76EABF714946BDF57F /* CatalogQuery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogQuery.swift; sourceTree = "<group>"; };
 		B8FDCF73D30A6ABCC8ED5545 /* CozyCatalogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CozyCatalogTests.swift; sourceTree = "<group>"; };
 		BEB870AD4A015D5976B572B6 /* CatalogFiltersView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogFiltersView.swift; sourceTree = "<group>"; };
+		CB840C1B7B57544053828450 /* OpenStaxCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenStaxCatalog.swift; sourceTree = "<group>"; };
 		DFCEF8A55D310F16584C2ED3 /* FolioApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolioApp.swift; sourceTree = "<group>"; };
 		E54E4C10406DB4088201C7C5 /* LibraryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryStore.swift; sourceTree = "<group>"; };
 		FC94DACC80ED212B7F65DA3C /* ReaderRegressionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderRegressionTests.swift; sourceTree = "<group>"; };
@@ -175,6 +177,7 @@
 				5F1903D2015BC37BC70B74B8 /* CatalogService.swift */,
 				1501E57849992875A0357D54 /* DownloadManager.swift */,
 				791547FD1E8E2AEA944BD1BE /* GutenbergOPDS.swift */,
+				CB840C1B7B57544053828450 /* OpenStaxCatalog.swift */,
 				2550D48938B12C75DDDCC4FE /* ReaderEngine.swift */,
 				779966322B69664C316D67DD /* ReadingClock.swift */,
 				61E5AE1CDC6B88AC70317266 /* TransferIntegrity.swift */,
@@ -388,6 +391,7 @@
 				D80B1198D79D123E2F469A18 /* LibraryQuery.swift in Sources */,
 				76383DB0133747984395A453 /* LibraryStore.swift in Sources */,
 				9E4FD77607201BADBA2E6329 /* LibraryView.swift in Sources */,
+				4FC0957B8E62439996C3D737 /* OpenStaxCatalog.swift in Sources */,
 				990BF7258642F258A6E8FA8B /* PDFReader.swift in Sources */,
 				DE0C4B7B3D4697B4843158DF /* ReaderChrome.swift in Sources */,
 				D4C80F3D96A18089DF4D111E /* ReaderEngine.swift in Sources */,
@@ -444,7 +448,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Folio;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -454,7 +458,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.4;
+				MARKETING_VERSION = 1.5;
 				PRODUCT_BUNDLE_IDENTIFIER = com.folio.reader;
 				SDKROOT = iphoneos;
 				SUPPORTS_MACCATALYST = NO;
@@ -584,7 +588,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Folio;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -594,7 +598,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.4;
+				MARKETING_VERSION = 1.5;
 				PRODUCT_BUNDLE_IDENTIFIER = com.folio.reader;
 				SDKROOT = iphoneos;
 				SUPPORTS_MACCATALYST = NO;

@@ -4,34 +4,39 @@ Native SwiftUI eBook reader for iPhone, iOS 17+. Bundle ID: `com.folio.reader`.
 
 ## Status
 
-**Folio 1.4 (build 5)** repairs Discover search, switches primary Gutenberg discovery
-from the timing-out Gutendex service to Gutenberg's official OPDS catalog, adds richer
-filters and introduces three cozy library palettes. The clean arm64 device build,
-**59 unit/rendering tests**, and **all 4 UI tests** passed in
-[Actions run 47958961070](https://github.com/darsh-0099/folio/actions/runs/47958961070).
-The live Gutenberg download/read/bookmark/relaunch/delete flow passed with no skips.
-The separate **17 catalog-core tests** and **4 packaging tests** also passed.
-See [verified status](docs/STATUS.md) for evidence and limitations.
+**Folio 1.5 (build 6)** makes Discover and Search readable by default. Each displayed
+free ebook has a confirmed supported file and source rights metadata; general catalog
+records and external loans are kept behind **Filters → Show → Broader catalog**.
+The app checks edition metadata before displaying Gutenberg results, and streams books
+as they pass. Illustrated and compact text-only EPUB options show approximate sizes
+when provided. Network failures still have explicit retry/error states.
 
-Fast source results appear independently. Genre selection no longer changes the search
-field. Search is visible on Discover and Search, with debounce, cancellation and an
-explicit submit action. Filter by genre, language, source, first-publication year,
-estimated length and community rating; sort by popularity, rating, length, year or title.
-Detailed filters/sorts operate on loaded editions, and unknown metadata is excluded
-when its corresponding bound is active. Load more extends the set. These are not global
-catalog-wide rankings. Gutenberg search entries lack several fields until details are
-opened, so strict metadata filters can omit those entries. Open Library page counts are
-edition estimates, not EPUB screen counts or measured reading times.
+**OpenStax** adds openly licensed textbooks as downloadable PDFs through its public
+publisher API. Titles without a file offer **Find a free edition**, checking Gutenberg,
+OpenStax and independently licensed Archive items using title/author/language matching.
+Modern copyrighted books may have no authorized free download. No borrowing, DRM or
+account restrictions are bypassed. See [build 6 notes](docs/RELEASE_BUILD_6.md).
+
+The clean arm64 device build, **60 unit/rendering tests**, and **all 5 UI tests** passed
+in [Actions run 47975519430](https://github.com/darsh-0099/folio/actions/runs/47975519430).
+The real compact Gutenberg EPUB download/read/bookmark/relaunch/delete flow passed
+with no skips. **27 catalog-core tests** and **4 packaging tests** also passed.
+See [verified status](docs/STATUS.md) for package checks, source evidence and limitations.
 
 Choose Candlelit Reading Room, Vintage Library Card or Rainy Bookshop in Settings.
-Parchment, quiet grain, serif headings, bookplates and clothbound cover fallbacks extend
-through the native screens; existing artwork remains visible when available.
-See [build 5 notes](docs/RELEASE_BUILD_5.md) and [proposed next additions](docs/design/FEATURE_IDEAS.md).
+Parchment, serif headings, bookplates and clothbound cover fallbacks extend through the
+native screens. The EPUB 110% font setting remains a 1.1 Readium multiplier.
 
-Build 4's EPUB font-scale correction remains: 110% is passed to Readium as 1.1,
-with actual DOM/viewport tests. Install the update without deleting Folio to retain
-library files, annotations and settings. Physical SideStore installation, background
-transfers and broad device/accessibility checks remain manual.
+Filter by genre, language, source, publication year, estimated length and community
+rating; sort by popularity, rating, length, year or title. Detailed filters/sorts operate
+on loaded editions. Unknown values are excluded by active bounds. Page counts are
+Open Library edition estimates, not EPUB screen counts. Source-reported publication
+years may refer to the work (Open Library) or the edition (OpenStax). Metadata coverage
+varies; missing page/rating data may omit books under those filters.
+
+Install updates without deleting Folio to retain library files, annotations and settings.
+Physical SideStore installation and background transfers still need an iPhone acceptance
+pass. [Proposed next additions](docs/design/FEATURE_IDEAS.md) are not advertised as built.
 
 ## Build entirely on GitHub
 
@@ -85,13 +90,17 @@ unsigned until SideStore signs it. Never install a simulator `.app` or ZIP of so
 ## Implemented
 
 - Five working tabs: live discovery, filtered search, offline library, activity and settings.
-- Official Gutenberg OPDS public-domain catalog with recoverable-error Gutendex fallback;
+- Official Gutenberg OPDS public-domain catalog with pre-display edition checks and
+  recoverable-error Gutendex fallback; OpenStax publisher API for licensed PDF textbooks;
   Open Library official search/work metadata, covers,
   publication/language/subject information and edition identifiers; Archive metadata/files.
+- Readable-first shelves, explicit broader-catalog mode, access-status badges and a
+  cross-source Find a free edition action with conservative title/author/language matching.
 - Source-attributed details, saved books, download progress/cancel/retry, file checks,
   missing-file recovery, storage usage and deletion.
 - Gutenberg EPUB3-with-images downloads can retry once on its HTTPS distribution
-  host during primary-site 502/503/504 outages. Authentication/permission errors, missing
+  host during primary-site 502/503/504 outages. Compact text-only EPUBs have the same
+  bounded maintenance fallback when the official catalog offers that variant. Authentication/permission errors, missing
   files and rate limits do not trigger fallback.
 - Conservative Archive rights allowlist: CC0, public-domain mark, CC BY 4.0 and CC BY-SA
   4.0 URLs. Dark/restricted/private files are excluded. Official Gutenberg requires an
@@ -122,11 +131,13 @@ fixture is an original MIT-licensed test publication, excluded from the Release 
 Build 4 also checks the font-scale unit, invalid preferences and real EPUB paragraph
 font/viewport metrics in narrow and wide containers, font-size changes and focus-mode
 layout. Reader captures are exported with the test results.
-Build 5 adds actual theme/contrast, genre/search-state and advisory-versus-strict
-download validation tests. Run tests through Actions or `xcodebuild test` on a Mac.
+Theme/contrast, genre/search-state, advisory-versus-strict download validation and
+readable-default request/reset behavior are covered. Catalog-core tests additionally
+exercise publisher decoding/license/host gates, strict work matching, progressive
+rights checks and cross-source resolution with restricted Archive files rejected. Run tests through Actions or `xcodebuild test` on a Mac.
 
 `FolioUITests` covers tab navigation, reader settings, all three library palettes and
-Discover search/filter behavior. Push builds also run a live
+Discover search/filter behavior and explicit readable-versus-broader catalog selection. Push builds also run a live
 Gutenberg search/download/read/bookmark/relaunch/delete integration test. Public catalog
 availability is required; a confirmed Gutenberg catalog timeout is reported as an explicit skip
 with attached diagnostics, rather than a passing download/read flow. Manual workflow runs can disable this live test with the
@@ -146,6 +157,8 @@ See [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md) for the physical-device flow and
 
 - AI provider integration is deferred. Settings correctly says no provider is configured;
   no AI request or credential storage is presented as functional.
+- Exact positions/annotation anchors can differ between illustrated and text-only file
+  variants; retain the same variant for exact-position continuity after deleting a file.
 - Cross-source matches with the same normalized title and author are grouped with explicit
   alternate-edition navigation. Same-source differing editions remain distinct.
 - Author names and edition IDs are displayed; dedicated author biographies and rich
@@ -161,8 +174,8 @@ See [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md) for the physical-device flow and
 
 ## Privacy and rights
 
-Queries reach Project Gutenberg and Open Library, and Gutendex on fallback; cover and
-download hosts receive normal HTTP
+Queries reach Project Gutenberg, Open Library and OpenStax, with Gutendex on fallback;
+free-edition lookup also queries Internet Archive. Cover and download hosts receive normal HTTP
 requests. Reading records remain in the app sandbox. Book downloads are excluded from
 backup to avoid duplicating large files; annotations and metadata use SwiftData.
 Public-domain status varies by country. Verify the source record before downloading.
