@@ -124,6 +124,15 @@ final class FolioUITests: XCTestCase {
         XCTAssertTrue(delete.waitForExistence(timeout: 10)); delete.tap()
         XCTAssertTrue(app.buttons["Delete file"].waitForExistence(timeout: 10))
         app.buttons["Delete file"].tap()
+        let removed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: app.buttons["reader.open"])
+        XCTAssertEqual(XCTWaiter.wait(for: [removed], timeout: 10), .completed, "The removed file must no longer be offered for reading")
+        XCTAssertTrue(app.buttons["download.epub"].firstMatch.waitForExistence(timeout: 10))
+        let deletedCapture = XCTAttachment(screenshot: app.screenshot()); deletedCapture.name = "Deleted download — library record retained"; deletedCapture.lifetime = .keepAlways; add(deletedCapture)
+        // Reopen after termination to verify this is persistent state, not a transient UI.
+        app.terminate(); app.launch(); app.tabBars.buttons["Library"].tap()
+        let retained = app.descendants(matching: .any).matching(identifier: "library.gutenberg:1342").firstMatch
+        XCTAssertTrue(retained.waitForExistence(timeout: 20)); retained.tap()
+        XCTAssertTrue(app.buttons["download.epub"].firstMatch.waitForExistence(timeout: 20))
         XCTAssertFalse(app.buttons["reader.open"].exists)
         // Persistence values are asserted by disk-reopen unit tests. A physical
         // device with airplane mode is still required by docs/ACCEPTANCE.md.
