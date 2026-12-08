@@ -92,7 +92,7 @@ struct OpenLibraryBook: Decodable {
     var readinglog_count: Int?
     var book: Book {
         Book(id: "ol:\(key)", title: title, authors: author_name ?? [], languages: language ?? [],
-             subjects: Array((subject ?? []).prefix(12)), year: first_publish_year,
+             subjects: Array((subject ?? []).prefix(100)), year: first_publish_year,
              cover: cover_i.flatMap { URL(string: "https://covers.openlibrary.org/b/id/\($0)-L.jpg") },
              source: URL(string: "https://openlibrary.org\(key)")!, origin: "Open Library",
              archiveIDs: Array((ia ?? []).prefix(4)), editions: Array((edition_key ?? []).prefix(8)),

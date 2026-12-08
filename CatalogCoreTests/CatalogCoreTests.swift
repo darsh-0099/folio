@@ -79,3 +79,42 @@ final class OPDSTests: XCTestCase {
         XCTAssertTrue(url.absoluteString.contains("start_index=26"))
     }
 }
+
+private final class StreamStub: URLProtocol, @unchecked Sendable {
+    static let lock = NSLock()
+    static var cancelled = false
+    var work: Task<Void, Never>?
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func startLoading() {
+        guard let url = request.url else { return }
+        let slow = url.host == "www.gutenberg.org"
+        work = Task {
+            if slow { try? await Task.sleep(for: .seconds(4)) }
+            guard !Task.isCancelled else { return }
+            let data = Data((slow ? "<feed xmlns='http://www.w3.org/2005/Atom'/>" : #"{"numFound":1,"docs":[{"key":"/works/OL1W","title":"Fast result"}]}"#).utf8)
+            client?.urlProtocol(self, didReceive: HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: nil)!, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(self, didLoad: data); client?.urlProtocolDidFinishLoading(self)
+        }
+    }
+    override func stopLoading() { Self.lock.lock(); Self.cancelled = true; Self.lock.unlock(); work?.cancel() }
+    static func reset() { lock.lock(); cancelled = false; lock.unlock() }
+    static func didCancel() -> Bool { lock.lock(); defer { lock.unlock() }; return cancelled }
+}
+final class ProgressiveSearchTests: XCTestCase {
+    func testFastSourceAppearsBeforeSlowSourceAndCancellationStopsRequests() async {
+        StreamStub.reset()
+        let config = URLSessionConfiguration.ephemeral; config.protocolClasses = [StreamStub.self]
+        let service = CatalogService(session: URLSession(configuration: config))
+        let received = expectation(description: "Fast source streamed")
+        let consumer = Task {
+            for await update in await service.updates("test") {
+                if update.source == .openLibrary { XCTAssertEqual(update.books.first?.title, "Fast result"); received.fulfill() }
+            }
+        }
+        await fulfillment(of: [received], timeout: 2)
+        consumer.cancel(); _ = await consumer.result
+        try? await Task.sleep(for: .milliseconds(100))
+        XCTAssertTrue(StreamStub.didCancel())
+    }
+}
