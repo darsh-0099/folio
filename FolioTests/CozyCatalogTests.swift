@@ -1,5 +1,6 @@
 import XCTest
 import UIKit
+import SwiftUI
 @testable import Folio
 
 @MainActor final class CozyCatalogTests: XCTestCase {

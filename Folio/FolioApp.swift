@@ -23,6 +23,7 @@ import SwiftData
     }
 }
 struct RootView: View {
+    @ObservedObject private var libraryAppearance = LibraryAppearance.shared
     @Environment(\.modelContext) var context
     var body: some View {
         TabView {

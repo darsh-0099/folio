@@ -174,7 +174,7 @@ struct ActivityView: View {
     }
 }
 struct SettingsView: View {
-    @ObservedObject private var appearance = LibraryAppearance.shared
+    @ObservedObject private var libraryAppearance = LibraryAppearance.shared
     @AppStorage("appAppearance") var appearance = "system"
     @Query var books: [LibraryBook]
     @Environment(\.modelContext) var context
@@ -185,10 +185,10 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Section("Your reading room") {
-                    Picker("Library atmosphere", selection: $appearance.theme) {
+                    Picker("Library atmosphere", selection: $libraryAppearance.theme) {
                         ForEach(LibraryTheme.allCases) { theme in Text(theme.name).tag(theme) }
                     }.pickerStyle(.menu).accessibilityIdentifier("settings.libraryTheme")
-                    Text(appearance.theme.subtitle).font(.caption).foregroundStyle(FolioStyle.muted)
+                    Text(libraryAppearance.theme.subtitle).font(.caption).foregroundStyle(FolioStyle.muted)
                 }
                 Section("Appearance") {
                     Picker("App theme", selection: $appearance) { Text("System").tag("system"); Text("Light").tag("light"); Text("Dark").tag("dark") }
