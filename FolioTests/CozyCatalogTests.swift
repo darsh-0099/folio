@@ -22,6 +22,13 @@ import SwiftUI
         model.filters.language = "fr"; XCTAssertNotEqual(model.request, initial)
         let french = model.request; model.filters.source = .gutenberg; XCTAssertNotEqual(model.request, french)
     }
+    func testDefaultShelvesRequireReadableFilesAndScopeChangesReload() {
+        let model = CatalogViewModel()
+        XCTAssertEqual(model.filters.availability, .downloadable); XCTAssertEqual(model.filters.activeCount, 0)
+        let original = model.request; model.filters.availability = .all
+        XCTAssertNotEqual(model.request, original)
+        model.resetFilters(); XCTAssertEqual(model.filters.availability, .downloadable)
+    }
     func testLibraryAtmospherePersistsAndUpdatesTheReaderPaper() {
         let appearance = LibraryAppearance.shared, previous = LibraryAppearance.shared.theme
         defer { appearance.theme = previous }

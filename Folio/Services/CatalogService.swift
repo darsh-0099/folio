@@ -7,11 +7,14 @@ enum GutenbergRoute: String, Sendable { case official, gutendex }
 struct CatalogCursor: Equatable, Sendable {
     var gutenberg: Int? = 1
     var openLibrary: Int? = 1
+    var openStax: Int? = nil
     var gutenbergRoute: GutenbergRoute = .official
-    var hasMore: Bool { gutenberg != nil || openLibrary != nil }
+    var hasMore: Bool { gutenberg != nil || openLibrary != nil || openStax != nil }
     mutating func apply(_ update: CatalogUpdate) {
+        guard !update.isPartial else { return }
         if update.source == .gutenberg { gutenberg = update.next; if let route = update.route { gutenbergRoute = route } }
-        else { openLibrary = update.next }
+        else if update.source == .openLibrary { openLibrary = update.next }
+        else { openStax = update.next }
     }
 }
 struct CatalogPage: Sendable { var books: [Book]; var messages: [String]; var next: CatalogCursor }
@@ -21,6 +24,7 @@ struct CatalogUpdate: Sendable {
     var next: Int?
     var error: String?
     var route: GutenbergRoute?
+    var isPartial = false
 }
 struct CatalogHTTPError: LocalizedError {
     var status: Int
@@ -57,7 +61,7 @@ actor CatalogService {
             lastRequest[host] = Date(); break
         }
         var request = URLRequest(url: url)
-        request.setValue("Folio/1.4 (https://github.com/darsh-0099/folio; personal ebook reader)", forHTTPHeaderField: "User-Agent")
+        request.setValue("Folio/1.5 (https://github.com/darsh-0099/folio; personal ebook reader)", forHTTPHeaderField: "User-Agent")
         let (data, response) = try await session.data(for: request)
         try Task.checkCancellation()
         guard let response = response as? HTTPURLResponse else { throw FolioError.message("This catalog returned an unreadable response.") }
@@ -70,14 +74,22 @@ actor CatalogService {
     func get<T: Decodable>(_ url: URL, as: T.Type = T.self) async throws -> T { try JSONDecoder().decode(T.self, from: await data(url)) }
     /// Each source yields independently: an unavailable Gutenberg never holds
     /// Open Library results hostage. Stream termination cancels outstanding work.
-    func updates(_ query: String, field: String = "q", language: String = "", cursor: CatalogCursor = CatalogCursor(), filters: CatalogFilters = CatalogFilters(), sort: CatalogSort = .popular) -> AsyncStream<CatalogUpdate> {
+    func updates(_ query: String, field: String = "q", language: String = "", cursor: CatalogCursor = CatalogCursor(), filters: CatalogFilters = .broadCatalog, sort: CatalogSort = .popular) -> AsyncStream<CatalogUpdate> {
         AsyncStream { continuation in
             let task = Task {
                 await withTaskGroup(of: CatalogUpdate.self) { group in
-                    if filters.source != .openLibrary {
-                        group.addTask { await self.gutenbergSearch(query, field: field, language: language, page: cursor.gutenberg, route: cursor.gutenbergRoute, filters: filters, sort: sort) }
+                    if filters.source == nil || filters.source == .gutenberg {
+                        group.addTask {
+                            if filters.availability == .downloadable {
+                                return await self.verifiedGutenbergSearch(query, field: field, language: language, cursor: cursor, filters: filters, sort: sort, continuation: continuation)
+                            }
+                            return await self.gutenbergSearch(query, field: field, language: language, page: cursor.gutenberg, route: cursor.gutenbergRoute, filters: filters, sort: sort)
+                        }
                     }
-                    if filters.source != .gutenberg {
+                    if (filters.source == nil || filters.source == .openStax), cursor.openStax != nil {
+                        group.addTask { await self.openStaxSearch(query, field: field, page: cursor.openStax, genre: filters.genre) }
+                    }
+                    if filters.source == nil || filters.source == .openLibrary {
                         group.addTask { await self.openLibrarySearch(query, field: field, language: language, page: cursor.openLibrary, filters: filters, sort: sort) }
                     }
                     for await update in group {
@@ -90,12 +102,55 @@ actor CatalogService {
             continuation.onTermination = { _ in task.cancel() }
         }
     }
-    func search(_ query: String, field: String = "q", language: String = "", cursor: CatalogCursor = CatalogCursor(), filters: CatalogFilters = CatalogFilters(), sort: CatalogSort = .popular) async -> CatalogPage {
+    func search(_ query: String, field: String = "q", language: String = "", cursor: CatalogCursor = CatalogCursor(), filters: CatalogFilters = .broadCatalog, sort: CatalogSort = .popular) async -> CatalogPage {
         var received: [CatalogSource: CatalogUpdate] = [:], next = cursor
-        for await update in updates(query, field: field, language: language, cursor: cursor, filters: filters, sort: sort) { received[update.source] = update; next.apply(update) }
-        if filters.source == .gutenberg { next.openLibrary = nil }
-        if filters.source == .openLibrary { next.gutenberg = nil }
-        return CatalogPage(books: Book.deduplicate((received[.gutenberg]?.books ?? []) + (received[.openLibrary]?.books ?? [])), messages: CatalogSource.allCases.compactMap { received[$0]?.error }, next: next)
+        for await update in updates(query, field: field, language: language, cursor: cursor, filters: filters, sort: sort) {
+            var merged = update; merged.books = Book.deduplicate((received[update.source]?.books ?? []) + update.books)
+            received[update.source] = merged; next.apply(update)
+        }
+        if filters.source != nil && filters.source != .gutenberg { next.gutenberg = nil }
+        if filters.source != nil && filters.source != .openLibrary { next.openLibrary = nil }
+        if filters.source != nil && filters.source != .openStax { next.openStax = nil }
+        return CatalogPage(books: Book.deduplicate((received[.gutenberg]?.books ?? []) + (received[.openStax]?.books ?? []) + (received[.openLibrary]?.books ?? [])), messages: CatalogSource.allCases.compactMap { received[$0]?.error }, next: next)
+    }
+    private func verifiedGutenbergSearch(_ query: String, field: String, language: String, cursor: CatalogCursor, filters: CatalogFilters, sort: CatalogSort, continuation: AsyncStream<CatalogUpdate>.Continuation) async -> CatalogUpdate {
+        let listing = await gutenbergSearch(query, field: field, language: language, page: cursor.gutenberg, route: cursor.gutenbergRoute, filters: filters, sort: sort)
+        guard listing.error == nil else { return listing }
+        var failures = 0, consecutiveFailures = 0
+        for candidate in listing.books {
+            if Task.isCancelled { break }
+            do {
+                let edition = try await enrich(candidate)
+                try Task.checkCancellation(); consecutiveFailures = 0
+                if edition.hasReadableDownload {
+                    continuation.yield(CatalogUpdate(source: .gutenberg, books: [edition], next: cursor.gutenberg, route: listing.route, isPartial: true))
+                }
+            } catch {
+                if Task.isCancelled { break }
+                failures += 1; consecutiveFailures += 1
+                if consecutiveFailures >= 2 { break }
+            }
+        }
+        return CatalogUpdate(source: .gutenberg, next: failures > 0 ? cursor.gutenberg : listing.next,
+            error: failures > 0 ? "Some Gutenberg editions could not be verified. Unconfirmed files stay hidden; retry to check again." : nil, route: listing.route)
+    }
+    static func openStaxURL(_ query: String, page: Int) -> URL {
+        var c = URLComponents(string: "https://openstax.org/apps/cms/api/v2/pages/")!
+        c.queryItems = [.init(name: "type", value: "books.Book"), .init(name: "fields", value: "book_state,description,cover_url,publish_date,authors,license_name,license_url,pdf_url,book_subjects"), .init(name: "limit", value: "24"), .init(name: "offset", value: String(max(0, page - 1) * 24))]
+        if !query.isEmpty { c.queryItems?.append(.init(name: "search", value: query)) }
+        return c.url!
+    }
+    private func openStaxSearch(_ query: String, field: String, page: Int?, genre: String) async -> CatalogUpdate {
+        guard let page else { return CatalogUpdate(source: .openStax) }
+        do {
+            let response: OpenStaxPage = try await get(Self.openStaxURL(query.isEmpty ? genre : query, page: page))
+            var books = response.items.compactMap(\.book)
+            if field == "title" || field == "author" {
+                let words = query.split(whereSeparator: \.isWhitespace).map(String.init)
+                books = books.filter { b in let text = field == "title" ? b.title : b.author; return words.allSatisfy { text.localizedCaseInsensitiveContains($0) } }
+            }
+            return CatalogUpdate(source: .openStax, books: books, next: page * 24 < response.meta.total_count && !response.items.isEmpty ? page + 1 : nil)
+        } catch { return CatalogUpdate(source: .openStax, next: page, error: Task.isCancelled ? nil : "OpenStax: \(friendly(error))") }
     }
     nonisolated static func gutenbergURL(_ query: String, field: String, language: String, page: Int) -> URL {
         var c = URLComponents(string: "https://gutendex.com/books/")!
@@ -221,6 +276,54 @@ actor CatalogService {
         return item.downloads(identifier: identifier)
     }
 }
+extension CatalogService {
+    /// Resolve alternatives without treating title-only matches as the same work.
+    func freeEditions(for original: Book) async -> FreeEditionResult {
+        async let gutenberg = matchingGutenberg(original)
+        async let openStax = matchingOpenStax(original)
+        async let archive = matchingArchive(original)
+        let (g, s, a) = await (gutenberg, openStax, archive)
+        return FreeEditionResult(books: Book.deduplicate(g.books + s.books + a.books), messages: g.messages + s.messages + a.messages)
+    }
+    private func matchingGutenberg(_ original: Book) async -> FreeEditionResult {
+        let listing = await gutenbergSearch(original.title, field: "title", language: "", page: 1, route: .official, filters: .broadCatalog, sort: .popular)
+        var result = FreeEditionResult(messages: listing.error.map { [$0] } ?? [])
+        for candidate in listing.books.filter({ original.matchesWork($0) }).prefix(5) {
+            if Task.isCancelled { break }
+            do { let edition = try await enrich(candidate); if edition.hasReadableDownload { result.books.append(edition) } }
+            catch { if !Task.isCancelled { result.messages.append("Gutenberg edition check: \(friendly(error))") } }
+        }
+        return result
+    }
+    private func matchingOpenStax(_ original: Book) async -> FreeEditionResult {
+        let page = await openStaxSearch(original.title, field: "title", page: 1, genre: "")
+        return FreeEditionResult(books: page.books.filter { original.matchesWork($0) && $0.hasReadableDownload }, messages: page.error.map { [$0] } ?? [])
+    }
+    private func matchingArchive(_ original: Book) async -> FreeEditionResult {
+        guard let author = original.authors.first, !author.isEmpty else { return FreeEditionResult() }
+        func quoted(_ value: String) -> String { "\"" + value.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") + "\"" }
+        var c = URLComponents(string: "https://archive.org/advancedsearch.php")!
+        c.queryItems = [.init(name: "q", value: "title:\(quoted(original.title)) AND creator:\(quoted(author)) AND mediatype:texts"), .init(name: "output", value: "json"), .init(name: "rows", value: "5")] + ["identifier", "title", "creator"].map { URLQueryItem(name: "fl[]", value: $0) }
+        do {
+            let page: ArchiveSearchPage = try await get(c.url!)
+            var result = FreeEditionResult()
+            for var candidate in page.response.docs.compactMap(\.book).filter({ original.matchesWork($0) }) {
+                try Task.checkCancellation()
+                guard let identifier = candidate.archiveIDs.first else { continue }
+                do {
+                    candidate.files = try await archiveFiles(identifier)
+                    if candidate.hasReadableDownload {
+                        candidate.availability = "Free, openly licensed edition"
+                        candidate.summary = "An Internet Archive edition with an explicit supported open license. Check the source record and edition details."
+                        result.books.append(candidate)
+                    }
+                } catch { if !Task.isCancelled { result.messages.append("Archive edition check: \(friendly(error))") } }
+            }
+            return result
+        } catch { return FreeEditionResult(messages: Task.isCancelled ? [] : ["Internet Archive: \(friendly(error))"]) }
+    }
+}
+
 private extension KeyedDecodingContainer {
     func archiveFlag(forKey key: Key) -> Bool? {
         guard contains(key), (try? decodeNil(forKey: key)) != true else { return nil }

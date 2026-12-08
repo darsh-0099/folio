@@ -2,7 +2,7 @@ name: Catalog and filter checks
 on:
   push:
     branches: [main, codex/cozy-library]
-    paths: ['Folio/Models/**', 'Folio/Services/CatalogService.swift', 'Folio/Services/GutenbergOPDS.swift', 'Package.swift', 'CatalogCoreTests/**', '.github/workflows/catalog-core.yml']
+    paths: ['Folio/Models/**', 'Folio/Services/CatalogService.swift', 'Folio/Services/GutenbergOPDS.swift', 'Folio/Services/OpenStaxCatalog.swift', 'Folio/Services/TransferIntegrity.swift', 'Package.swift', 'CatalogCoreTests/**', '.github/workflows/catalog-core.yml']
   pull_request:
   workflow_dispatch:
 permissions:

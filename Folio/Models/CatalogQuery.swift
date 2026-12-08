@@ -1,7 +1,7 @@
 import Foundation
 
 enum CatalogSource: String, CaseIterable, Identifiable, Codable, Sendable {
-    case gutenberg = "Project Gutenberg", openLibrary = "Open Library"
+    case gutenberg = "Project Gutenberg", openLibrary = "Open Library", openStax = "OpenStax"
     var id: String { rawValue }
 }
 enum CatalogSort: String, CaseIterable, Identifiable, Codable, Sendable {
@@ -13,7 +13,7 @@ enum CatalogSort: String, CaseIterable, Identifiable, Codable, Sendable {
     }
 }
 enum CatalogAvailability: String, CaseIterable, Identifiable, Codable, Sendable {
-    case all = "All editions", downloadable = "Confirmed downloads", borrowable = "Borrow through source"
+    case all = "Broader catalog", downloadable = "Free ebooks to read", borrowable = "External borrowing"
     var id: String { rawValue }
 }
 struct CatalogFilters: Equatable, Codable, Sendable {
@@ -21,15 +21,16 @@ struct CatalogFilters: Equatable, Codable, Sendable {
     var language = ""
     var field = "q"
     var source: CatalogSource?
-    var availability: CatalogAvailability = .all
+    var availability: CatalogAvailability = .downloadable
+    static var broadCatalog: Self { var value = Self(); value.availability = .all; return value }
     var minimumYear: Int?
     var maximumYear: Int?
     var minimumPages: Int?
     var maximumPages: Int?
     var minimumRating: Double?
-    static let genres = ["Fiction", "Adventure", "Fantasy", "Mystery", "Romance", "Science fiction", "History", "Poetry", "Philosophy"]
+    static let genres = ["Fiction", "Adventure", "Fantasy", "Mystery", "Romance", "Science fiction", "History", "Poetry", "Philosophy", "Science", "Mathematics", "Business", "Psychology"]
     var activeCount: Int {
-        [!genre.isEmpty, !language.isEmpty, field != "q", source != nil, availability != .all,
+        [!genre.isEmpty, !language.isEmpty, field != "q", source != nil, availability != .downloadable,
          minimumYear != nil || maximumYear != nil, minimumPages != nil || maximumPages != nil, minimumRating != nil].filter { $0 }.count
     }
     func validated() throws -> Self {
@@ -62,7 +63,7 @@ enum CatalogQuery {
                 let codes = [f.language, CatalogService.olLanguage(f.language)]
                 if !b.catalogLanguages.contains(where: { codes.contains($0) }) { return false }
             }
-            if f.availability == .downloadable && b.files.isEmpty && !b.alternateEditions.contains(where: { !$0.files.isEmpty }) { return false }
+            if f.availability == .downloadable && !b.hasReadableDownload { return false }
             if f.availability == .borrowable && !([b] + b.alternateEditions).contains(where: { $0.availability.contains("Borrow") }) { return false }
             if let min = f.minimumYear, b.catalogYear.map({ $0 >= min }) != true { return false }
             if let max = f.maximumYear, b.catalogYear.map({ $0 <= max }) != true { return false }
@@ -86,7 +87,7 @@ enum CatalogQuery {
     }
     static func genreMatches(_ genre: String, subjects: [String]) -> Bool {
         let aliases: [String]
-        switch genre { case "Romance": aliases = ["romance", "love stories"]; case "Mystery": aliases = ["mystery", "detective"]; default: aliases = [genre] }
+        switch genre { case "Romance": aliases = ["romance", "love stories"]; case "Mystery": aliases = ["mystery", "detective"]; case "Mathematics": aliases = ["math"]; default: aliases = [genre] }
         return subjects.contains { s in aliases.contains { s.localizedCaseInsensitiveContains($0) } }
     }
     private static func less(_ aValue: Double?, _ bValue: Double?, a: Book, b: Book, descending: Bool = false) -> Bool {

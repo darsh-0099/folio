@@ -23,9 +23,12 @@ struct CatalogView: View {
                         invitation
                         if let continuing { continueCard(continuing) }
                     }
+                    if model.filters.availability != .downloadable {
+                        Label("Broader catalog · some books require external borrowing or have no free file. Open a title to find a free edition.", systemImage: "info.circle").font(.caption).foregroundStyle(FolioStyle.muted)
+                    }
                     sourceStatus
                     results
-                    Text("Project Gutenberg · Open Library · Internet Archive\nA shared love of books. Check the source record for local rights.")
+                    Text("Project Gutenberg · OpenStax\nMetadata and alternatives: Open Library · Internet Archive\nA shared love of books. Check the source record for local rights.")
                         .font(.caption2).foregroundStyle(FolioStyle.muted).lineSpacing(4).frame(maxWidth: .infinity).multilineTextAlignment(.center).padding(.top, 12)
                 }.padding(20)
             }.background { PaperBackdrop() }.scrollDismissesKeyboard(.interactively)
@@ -116,7 +119,7 @@ struct CatalogView: View {
     }
     private var sourceStatus: some View {
         VStack(alignment: .leading, spacing: 8) {
-            if model.loading { HStack(spacing: 8) { ProgressView().controlSize(.small); Text(model.books.isEmpty ? "Opening the shelves…" : "More shelves are opening…").font(.caption).foregroundStyle(FolioStyle.muted) } }
+            if model.loading { HStack(spacing: 8) { ProgressView().controlSize(.small); Text(model.filters.availability == .downloadable ? "Checking free editions…" : model.books.isEmpty ? "Opening the shelves…" : "More shelves are opening…").font(.caption).foregroundStyle(FolioStyle.muted) } }
             ForEach(CatalogSource.allCases) { source in
                 if let message = model.messages[source] {
                     VStack(alignment: .leading, spacing: 6) {
@@ -131,9 +134,9 @@ struct CatalogView: View {
         let visible = model.visibleBooks
         VStack(alignment: .leading, spacing: 16) {
             HStack { Text(model.query.isEmpty ? "On the shelves" : "Found between the pages").font(.system(.title2, design: .serif, weight: .semibold)).foregroundStyle(FolioStyle.ink); Spacer() }
-            if !model.books.isEmpty { Text("\(visible.count) of \(model.books.count) loaded editions · detailed sorting uses available metadata").font(.caption2).foregroundStyle(FolioStyle.muted) }
+            if !model.books.isEmpty { Text(model.filters.availability == .downloadable ? "\(visible.count) confirmed free editions · sorting uses available metadata" : "\(visible.count) of \(model.books.count) loaded editions · detailed sorting uses available metadata").font(.caption2).foregroundStyle(FolioStyle.muted) }
             if visible.isEmpty && !model.loading {
-                ContentUnavailableView(model.messages.isEmpty ? "A different shelf, perhaps?" : "Some shelves are resting", systemImage: "books.vertical", description: Text(model.filters.activeCount > 0 ? "Try fewer filters. Books with unknown length, year or rating may be excluded." : model.messages.isEmpty ? "Try a title, an author, or a different subject." : "Retry shortly. Downloaded books in your library are still available."))
+                ContentUnavailableView(model.messages.isEmpty ? "A different shelf, perhaps?" : "Some shelves are resting", systemImage: "books.vertical", description: Text(model.filters.activeCount > 0 ? "Try fewer filters. Books with unknown length, year or rating may be excluded." : model.messages.isEmpty ? "No matching free edition was confirmed. Try a title or author, or select Broader catalog in Filters to check external borrowing and find alternatives." : "Retry shortly. Downloaded books in your library are still available."))
                 if model.filters.activeCount > 0 { Button("Clear filters") { model.resetFilters() } }
             }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 240 : 128), spacing: 20)], spacing: 26) {
@@ -180,6 +183,8 @@ struct BookCard: View {
                 if let pages = book.catalogPages { Text("≈\(pages) pp") }
                 if let rating = book.catalogRating { Label(rating.formatted(.number.precision(.fractionLength(1))), systemImage: "star.fill") }
             }.font(.caption2).foregroundStyle(FolioStyle.muted)
+            Label(book.hasReadableDownload ? "Free \(book.files.first?.format.uppercased() ?? "ebook")" : book.availability.contains("Borrow") ? "External borrowing" : "Access not confirmed", systemImage: book.hasReadableDownload ? "arrow.down.circle" : "arrow.up.right.square")
+                .font(.caption2).foregroundStyle(FolioStyle.accent)
         }.frame(maxWidth: .infinity, alignment: .leading).accessibilityElement(children: .combine)
     }
 }

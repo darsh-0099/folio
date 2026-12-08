@@ -9,6 +9,9 @@ struct BookDetailView: View {
     @State private var reader: LibraryBook?
     @State private var confirmDelete = false
     @State private var confirmRemove = false
+    @State private var findingFree = false
+    @State private var freeSearch: FreeEditionResult?
+    @State private var freeSearchRevision = 0
     @Environment(\.modelContext) var context
     @Query private var records: [LibraryBook]
     @ObservedObject private var downloads = DownloadManager.shared
@@ -45,6 +48,21 @@ struct BookDetailView: View {
                     Button("Remove from Library", role: .destructive) { confirmRemove = true }
                         .disabled(record.isDownloading)
                 } else { Button("Add to Library", systemImage: "plus") { perform { _ = try LibraryRepository.save(book, context: context) } }.buttonStyle(.bordered) }
+                if book.files.isEmpty && record?.isDownloaded != true {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Label(book.availability.contains("Borrow") ? "External borrowing only" : "No free download confirmed for this edition", systemImage: "info.circle").font(.headline)
+                        Text("A catalog record does not always include a downloadable book. Check other legal sources for a matching free edition.").font(.callout).foregroundStyle(FolioStyle.muted)
+                        Button("Find a free edition", systemImage: "magnifyingglass") { freeSearchRevision += 1 }.buttonStyle(.borderedProminent).foregroundStyle(FolioStyle.onAccent).disabled(findingFree).accessibilityIdentifier("edition.findFree")
+                        if findingFree { ProgressView("Checking Gutenberg, OpenStax and Archive…") }
+                        if let result = freeSearch {
+                            ForEach(result.books) { edition in
+                                NavigationLink { BookDetailView(book: edition) } label: { Label("\(edition.origin) · Free \(edition.files.first?.format.uppercased() ?? "ebook")", systemImage: "book") }.accessibilityIdentifier("edition.free.\(edition.id)")
+                            }
+                            if result.books.isEmpty && !findingFree { Text("No matching free edition confirmed. You can still use the source link for authorized borrowing or access.").font(.callout).foregroundStyle(FolioStyle.muted) }
+                            ForEach(Array(result.messages.enumerated()), id: \.offset) { _, message in Text(message).font(.caption).foregroundStyle(FolioStyle.muted) }
+                        }
+                    }.padding(16).background(FolioStyle.surface, in: RoundedRectangle(cornerRadius: 14))
+                }
                 if loading { ProgressView("Checking edition metadata…") }
                 if let error { Text(error).foregroundStyle(.red); Button("Retry metadata") { Task { await enrich() } } }
                 if !book.alternateEditions.isEmpty {
@@ -84,6 +102,13 @@ struct BookDetailView: View {
                 Button("Remove book", role: .destructive) { if let record { perform { try LibraryRepository.remove(record, context: context) } } }
             } message: { Text("The download, bookmarks and notes for this edition will be removed.") }
             .task { await enrich() }
+            .task(id: freeSearchRevision) {
+                guard freeSearchRevision > 0 else { return }
+                findingFree = true; freeSearch = nil
+                defer { findingFree = false }
+                let result = await CatalogService.shared.freeEditions(for: book)
+                guard !Task.isCancelled else { return }; freeSearch = result
+            }
             .fullScreenCover(item: $reader) { ReaderDestination(record: $0) }
     }
     func perform(_ work: () throws -> Void) { do { try work() } catch { self.error = error.localizedDescription } }

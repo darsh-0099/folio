@@ -23,6 +23,7 @@ struct CatalogFiltersView: View {
                 guard let n = Int(text) else { throw FolioError.message("Enter a whole number for \(name).") }; return n
             }
             var result = draft
+            if result.availability == .downloadable && result.source == .openLibrary { result.source = nil }
             result.minimumYear = try number(minYear, name: "starting year"); result.maximumYear = try number(maxYear, name: "ending year")
             result.minimumPages = try number(minPages, name: "minimum pages"); result.maximumPages = try number(maxPages, name: "maximum pages")
             return try result.validated()
@@ -31,11 +32,15 @@ struct CatalogFiltersView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    Picker("Show", selection: $draft.availability) { ForEach(CatalogAvailability.allCases) { Text($0.rawValue).tag($0) } }.accessibilityIdentifier("filters.availability")
+                } header: { Text("Books you can read") } footer: { Text("Free ebooks checks supported downloads before showing an edition. The broader catalog also includes external loans and records without a confirmed free file.") }
+                    .listRowBackground(FolioStyle.surface)
                 Section("Find a story") {
                     Picker("Search by", selection: $draft.field) { Text("All").tag("q"); Text("Title").tag("title"); Text("Author").tag("author"); Text("Subject").tag("subject") }.accessibilityIdentifier("filters.field")
                     Picker("Genre", selection: $draft.genre) { Text("All genres").tag(""); ForEach(CatalogFilters.genres, id: \.self) { Text($0).tag($0) } }
                     Picker("Language", selection: $draft.language) { Text("All languages").tag(""); Text("English").tag("en"); Text("French").tag("fr"); Text("German").tag("de"); Text("Spanish").tag("es"); Text("Italian").tag("it"); Text("Portuguese").tag("pt") }
-                    Picker("Source", selection: $draft.source) { Text("All sources").tag(nil as CatalogSource?); ForEach(CatalogSource.allCases) { Text($0.rawValue).tag(Optional($0)) } }
+                    Picker("Source", selection: $draft.source) { Text("All sources").tag(nil as CatalogSource?); ForEach(CatalogSource.allCases.filter { draft.availability != .downloadable || $0 != .openLibrary }) { Text($0.rawValue).tag(Optional($0)) } }
                 }.listRowBackground(FolioStyle.surface)
                 Section {
                     HStack { numberField("From year", text: $minYear); Text("to").foregroundStyle(FolioStyle.muted); numberField("To year", text: $maxYear) }
@@ -62,7 +67,8 @@ struct CatalogFiltersView: View {
                     if case .failure(let error) = parsed { Text(error.localizedDescription).foregroundStyle(.red).accessibilityIdentifier("filters.error") }
                     Button("Reset all filters") { draft = .init(); minYear = ""; maxYear = ""; minPages = ""; maxPages = "" }
                 }.listRowBackground(FolioStyle.surface)
-            }.scrollContentBackground(.hidden).background { PaperBackdrop() }.tint(FolioStyle.accent)
+            }.onChange(of: draft.availability) { _, value in if value == .downloadable && draft.source == .openLibrary { draft.source = nil } }
+                .scrollContentBackground(.hidden).background { PaperBackdrop() }.tint(FolioStyle.accent)
                 .navigationTitle("Find your next chapter").navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }

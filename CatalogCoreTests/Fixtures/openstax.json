@@ -1,0 +1,264 @@
+{
+  "meta": {
+    "total_count": 130
+  },
+  "items": [
+    {
+      "id": 873,
+      "meta": {
+        "slug": "additive-manufacturing-essentials",
+        "seo_title": "Additive Manufacturing Essentials | Free Textbook | OpenStax",
+        "search_description": "Free, peer-reviewed introduction to additive manufacturing (3D printing) covering AM processes, design for AM, materials, quality, and business applications. For engineering, manufacturing, and workforce education courses. Always free for students and instructors.",
+        "type": "books.Book",
+        "detail_url": "https://openstax.org/apps/cms/api/v2/pages/873/",
+        "html_url": "https://openstax.org/details/books/additive-manufacturing-essentials",
+        "show_in_menus": false,
+        "first_published_at": "2025-02-18T15:26:43.439000-06:00",
+        "alias_of": null,
+        "locale": "en"
+      },
+      "title": "Additive Manufacturing Essentials",
+      "book_state": "live",
+      "description": "<p data-block-key=\"0lgy4\"><i>Additive Manufacturing Essentials</i> is an introduction to the core principles, technologies, and methods in the field of additive manufacturing. Rooted in industry practice and innovation, the material presents examples and approaches from an array of companies, equipment producers, and software developers. The book is designed to support readers from an array of fields and areas of study, including engineering, science, management, operations, entrepreneurship, and education. With a focus on understanding and selecting the best AM methods for diverse processes and organizations, <i>Additive Manufacturing Essentials</i> provides a working knowledge of the concepts and key applications of this critically important domain.</p>",
+      "cover_url": "https://assets.openstax.org/oscms-prodcms/media/documents/additive_manufacturing_web_card.svg",
+      "publish_date": "2025-03-05",
+      "authors": [
+        {
+          "type": "author",
+          "value": {
+            "name": "John E. Barnes",
+            "university": "The Barnes Global Advisors",
+            "country": "",
+            "senior_author": true,
+            "display_at_top": true
+          },
+          "id": "2cdfbaaa-afdc-4f4f-8ba2-ed91f9b07cc5"
+        },
+        {
+          "type": "author",
+          "value": {
+            "name": "Timothy E. Simpson, Ph.D.",
+            "university": "Pennsylvania State University and The Barnes Global Advisors",
+            "country": "",
+            "senior_author": true,
+            "display_at_top": false
+          },
+          "id": "f93f2118-84e9-4d13-99c2-408f0f20b7f7"
+        },
+        {
+          "type": "author",
+          "value": {
+            "name": "Kirk Rogers, Ph.D.",
+            "university": "The Barnes Global Advisors",
+            "country": "",
+            "senior_author": false,
+            "display_at_top": false
+          },
+          "id": "dd26dced-f9c0-40bd-a5cb-440ac7bab232"
+        },
+        {
+          "type": "author",
+          "value": {
+            "name": "Laura Ely",
+            "university": "The Barnes Global Advisors",
+            "country": "",
+            "senior_author": false,
+            "display_at_top": false
+          },
+          "id": "6014d279-10c6-4707-b0f0-06950980dd48"
+        },
+        {
+          "type": "author",
+          "value": {
+            "name": "Kevin Slattery, D.Sc.",
+            "university": "The Barnes Global Advisors",
+            "country": "",
+            "senior_author": false,
+            "display_at_top": false
+          },
+          "id": "543373db-27aa-4f4e-a8f0-d33840966852"
+        },
+        {
+          "type": "author",
+          "value": {
+            "name": "Jennifer Coyne",
+            "university": "The Barnes Global Advisors",
+            "country": "",
+            "senior_author": false,
+            "display_at_top": false
+          },
+          "id": "f21c0c24-3c77-4d73-95a8-d69ec7ab1ac5"
+        },
+        {
+          "type": "author",
+          "value": {
+            "name": "Chelsea Cummings",
+            "university": "The Barnes Global Advisors",
+            "country": "",
+            "senior_author": false,
+            "display_at_top": false
+          },
+          "id": "ee55e020-b121-42aa-b896-b2ad328f69de"
+        },
+        {
+          "type": "author",
+          "value": {
+            "name": "Michael Hickner, Ph.D.",
+            "university": "Michigan State University and The Barnes Global Advisors",
+            "country": "",
+            "senior_author": false,
+            "display_at_top": false
+          },
+          "id": "d49fabab-86ff-47f8-9f5f-2e216d1d1bd2"
+        },
+        {
+          "type": "author",
+          "value": {
+            "name": "David Dietrich",
+            "university": "PADT, inc.",
+            "country": "",
+            "senior_author": false,
+            "display_at_top": false
+          },
+          "id": "c58de095-a11d-4873-a7af-ad6bbdaa3429"
+        }
+      ],
+      "license_name": "Creative Commons Attribution-NonCommercial-ShareAlike License",
+      "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+      "pdf_url": "https://assets.openstax.org/oscms-prodcms/media/documents/Additive_Manufacturing_Essentials_-_WEB.pdf",
+      "book_subjects": [
+        {
+          "id": 393,
+          "meta": {
+            "type": "books.BookSubjects"
+          },
+          "subject_name": "Science",
+          "subject_page_content": "Simple to use, simple to adopt. Our science textbooks are designed to meet the standard scope and sequence requirements of their respective courses \u2013 and are 100% free online. Complete with free resources for educators (like LMS course shells, lecture slides, instructor answer keys, and more), all OpenStax textbooks are fully customizable. Explore our texts below and adopt any and all parts useful to your course.",
+          "subject_search_description": "Science"
+        },
+        {
+          "id": 394,
+          "meta": {
+            "type": "books.BookSubjects"
+          },
+          "subject_name": "Business",
+          "subject_page_content": "Simple to use, simple to adopt. Our business textbooks are designed to meet the standard scope and sequence requirements of their respective courses \u2013 and are 100% free online. Complete with free resources for educators (like LMS course shells, lecture slides, instructor answer keys, and more), all OpenStax textbooks are fully customizable. Explore our texts below and adopt any and all parts useful to your course.",
+          "subject_search_description": "Business"
+        }
+      ]
+    },
+    {
+      "id": 867,
+      "meta": {
+        "slug": "algebra-1",
+        "seo_title": "Algebra 1 | Free High School Math Curriculum | OpenStax",
+        "search_description": "Free, standards-aligned high school Algebra 1 curriculum covering linear, exponential, and quadratic functions. Aligned to Texas TEKS. Research-backed and designed for diverse learners. Always free for students and teachers.",
+        "type": "books.Book",
+        "detail_url": "https://openstax.org/apps/cms/api/v2/pages/867/",
+        "html_url": "https://openstax.org/details/books/algebra-1",
+        "show_in_menus": false,
+        "first_published_at": "2025-01-13T16:09:02.282000-06:00",
+        "alias_of": null,
+        "locale": "en"
+      },
+      "title": "Algebra 1",
+      "book_state": "live",
+      "description": "<p data-block-key=\"ndx98\"><i>Algebra 1</i> is a complete high school algebra curriculum that is 100% aligned with the Texas Essential Knowledge and Skills (TEKS) and the English Language Proficiency Standards (ELPS). OpenStax <i>Algebra 1</i> is a high-quality instructional material (HQIM) that is flexible enough for core adoption and adaptable enough to support a wide range of teaching strategies and student needs. <i>Algebra 1</i> is a research-backed curriculum designed to strengthen teaching and learning in all classrooms.</p><p data-block-key=\"68vtq\">The OpenStax <i>Algebra 1</i> curriculum is structured across nine units that guide students from linear to exponential to quadratic functions, emphasizing how these patterns differ. Students explore mathematical relationships through tables, equations, graphs, and real-world contexts, beginning with patterns of repeated addition or subtraction (linear), moving into multiplication or division (exponential), and culminating in models that both increase and decrease (quadratic). Each unit includes a readiness pre-assessment, multiple content sections, section assessments, and ends with a project, quizzes, and a wrap-up. The curriculum is designed to support coherent instruction, continuous assessment, and student engagement throughout the school year.</p><p data-block-key=\"73maf\">Through our free, digital teacher guide (available within the \u201cinstructor resources\u201d section of the website), teachers receive clear learning targets, prerequisite skill guidance, videos, and a breakdown of the Texas Essential Knowledge and Skills (TEKS) addressed in every lesson.</p><p data-block-key=\"3r8sq\"><i>Algebra 1</i> was authored by OpenStax and is based, in part, on the OpenStax <i>Pre Algebra</i>, <i>Elementary Algebra</i>, <i>Intermediate Algebra</i>, and <i>College Algebra</i> materials, and the IM 6-12TM by Illustrative Mathematics\u00ae. Based on OpenStax\u2019s open (CC-BY-NC-SA) license, educators may remix and reuse the elements and content in <i>Algebra 1</i> according to their approach and learning objectives. OpenStax textbooks are always available free online at openstax.org.</p><p data-block-key=\"bhq6r\">If you have encountered a white screen while accessing your OpenStax textbook, our developers suggest closing all of your <a href=\"http://openstax.org/\">OpenStax.org</a> tabs and then loading the book again.</p>",
+      "cover_url": "https://assets.openstax.org/oscms-prodcms/media/documents/algebra_1_web_card.svg",
+      "publish_date": "2025-06-04",
+      "authors": [
+        {
+          "type": "author",
+          "value": {
+            "name": "Lynn Marecek",
+            "university": "Santa Ana College",
+            "country": "",
+            "senior_author": true,
+            "display_at_top": false
+          },
+          "id": "bf77071e-0833-4f8a-808c-24af78f70f50"
+        },
+        {
+          "type": "author",
+          "value": {
+            "name": "MaryAnne Anthony-Smith",
+            "university": "Formerly of Santa Ana College",
+            "country": "",
+            "senior_author": true,
+            "display_at_top": false
+          },
+          "id": "e587c646-2417-40b4-832f-8c1c374a8ca6"
+        },
+        {
+          "type": "author",
+          "value": {
+            "name": "Andrea Honeycutt Mathis",
+            "university": "Northeast Mississippi Community College",
+            "country": "",
+            "senior_author": true,
+            "display_at_top": false
+          },
+          "id": "7f208a92-6c98-446a-bb0b-82e5ad09fb95"
+        },
+        {
+          "type": "author",
+          "value": {
+            "name": "Jay Abramson",
+            "university": "Arizona State University",
+            "country": "",
+            "senior_author": true,
+            "display_at_top": false
+          },
+          "id": "32e5242b-1255-4a61-97af-7afdf4c4750d"
+        },
+        {
+          "type": "author",
+          "value": {
+            "name": "Sharon North",
+            "university": "St. Louis Community College",
+            "country": "",
+            "senior_author": true,
+            "display_at_top": false
+          },
+          "id": "e8577c30-e791-45d5-bb8f-b4229201260a"
+        },
+        {
+          "type": "author",
+          "value": {
+            "name": "Amy Baldwin",
+            "university": "University of Central Arkansas",
+            "country": "",
+            "senior_author": true,
+            "display_at_top": false
+          },
+          "id": "4a5bc527-d800-4cd5-bfcf-196c45922988"
+        },
+        {
+          "type": "author",
+          "value": {
+            "name": "Alyssa Howell",
+            "university": "OpenStax, Rice University",
+            "country": "",
+            "senior_author": true,
+            "display_at_top": false
+          },
+          "id": "35d47d2c-d4c3-4153-bbe7-d5de58803113"
+        }
+      ],
+      "license_name": "Creative Commons Attribution-NonCommercial-ShareAlike License",
+      "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+      "pdf_url": "https://assets.openstax.org/oscms-prodcms/media/documents/algebra-1_-_WEB.pdf",
+      "book_subjects": [
+        {
+          "id": 413,
+          "meta": {
+            "type": "books.BookSubjects"
+          },
+          "subject_name": "Math",
+          "subject_page_content": "Simple to use, simple to adopt. Our math textbooks are designed to meet the standard scope and sequence requirements of their respective courses \u2013 and are 100% free online. Complete with free resources for educators (like LMS course shells, lecture slides, instructor answer keys, and more), all OpenStax textbooks are fully customizable. Explore our texts below and adopt any and all parts useful to your course.",
+          "subject_search_description": "Math"
+        }
+      ]
+    }
+  ]
+}

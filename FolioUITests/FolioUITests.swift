@@ -47,6 +47,20 @@ final class FolioUITests: XCTestCase {
         }
         app.tabBars.buttons["Settings"].tap(); app.buttons["settings.libraryTheme"].tap(); app.buttons["Candlelit Reading Room"].tap()
     }
+    func testReadableShelvesDefaultAndBroaderCatalogIsAnExplicitChoice() {
+        let app = XCUIApplication(); app.launch()
+        app.buttons["catalog.filters"].tap()
+        let scope = app.buttons["filters.availability"]
+        XCTAssertTrue(scope.waitForExistence(timeout: 10)); XCTAssertTrue(scope.label.contains("Free ebooks to read"))
+        scope.tap(); app.buttons["Broader catalog"].tap()
+        app.buttons["filters.apply"].tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Broader catalog ·")).firstMatch.waitForExistence(timeout: 10))
+        app.buttons["catalog.filters"].tap()
+        app.buttons["filters.availability"].tap(); app.buttons["Free ebooks to read"].tap()
+        app.buttons["filters.apply"].tap()
+        let banner = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Broader catalog ·")).firstMatch
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: banner)], timeout: 10), .completed)
+    }
     // Real network integration: no hardcoded results or fake EPUB.
     // Availability of public services is required.
     func testLiveGutenbergDownloadReaderAndRelaunch() throws {

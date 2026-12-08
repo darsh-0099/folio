@@ -11,11 +11,11 @@ final class CatalogFilterTests: XCTestCase {
     }
     func testUnknownLengthRemainsLastInBothDirections() {
         let books = [book("Unknown"), book("Long", pages: 500), book("Short", pages: 100)]
-        XCTAssertEqual(CatalogQuery.select(books, filters: .init(), sort: .shortest).map(\.id), ["Short", "Long", "Unknown"])
-        XCTAssertEqual(CatalogQuery.select(books, filters: .init(), sort: .longest).map(\.id), ["Long", "Short", "Unknown"])
+        XCTAssertEqual(CatalogQuery.select(books, filters: .broadCatalog, sort: .shortest).map(\.id), ["Short", "Long", "Unknown"])
+        XCTAssertEqual(CatalogQuery.select(books, filters: .broadCatalog, sort: .longest).map(\.id), ["Long", "Short", "Unknown"])
     }
     func testYearLengthGenreAndRatingCombineAndExcludeUnknowns() {
-        var f = CatalogFilters(); f.minimumYear = 1800; f.maximumYear = 1899; f.maximumPages = 300; f.minimumRating = 4; f.genre = "Romance"
+        var f = CatalogFilters.broadCatalog; f.minimumYear = 1800; f.maximumYear = 1899; f.maximumPages = 300; f.minimumRating = 4; f.genre = "Romance"
         let books = [book("Match", pages: 200, year: 1813, rating: 4.2), book("Unknown"), book("Too long", pages: 600, year: 1813, rating: 5), book("Wrong year", pages: 150, year: 1950, rating: 4.5)]
         XCTAssertEqual(CatalogQuery.select(books, filters: f, sort: .rating).map(\.id), ["Match"])
     }
@@ -30,14 +30,14 @@ final class CatalogFilterTests: XCTestCase {
     }
     func testRatingsDoNotInventValuesForUnknownBooks() {
         let books = [book("Unknown"), book("Four", rating: 4), book("Five", rating: 5)]
-        XCTAssertEqual(CatalogQuery.select(books, filters: .init(), sort: .rating).map(\.id), ["Five", "Four", "Unknown"])
+        XCTAssertEqual(CatalogQuery.select(books, filters: .broadCatalog, sort: .rating).map(\.id), ["Five", "Four", "Unknown"])
     }
     func testPopularityInterleavesSourceRanksInsteadOfComparingDifferentCounts() {
         var a = book("OL1"); a.readingLogCount = 900
         var b = book("PG1"); b.origin = "Project Gutenberg"; b.downloadCount = 100_000
         var c = book("OL2"); c.readingLogCount = 400
         var d = book("PG2"); d.origin = "Project Gutenberg"; d.downloadCount = 80_000
-        let result = CatalogQuery.select([a,b,c,d], filters: .init(), sort: .popular)
+        let result = CatalogQuery.select([a,b,c,d], filters: .broadCatalog, sort: .popular)
         XCTAssertEqual(Set(result.prefix(2).map(\.id)), Set(["OL1","PG1"]))
     }
     func testNewOptionalMetadataDoesNotBreakExistingSavedBooks() throws {
