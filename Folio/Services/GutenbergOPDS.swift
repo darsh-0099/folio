@@ -89,7 +89,8 @@ enum GutenbergOPDS {
                 let preferred = candidates.sorted { rank($0) > rank($1) }.first
                 let files = preferred.map { [BookFile(url: $0.url, format: "epub", rights: "Project Gutenberg: public domain in the USA; check local law.", expectedBytes: $0.bytes.flatMap { $0 > 0 ? $0 : nil })] } ?? []
                 let authors = group.flatMap(\.authors)
-                let names = authors.isEmpty && first.rights.isEmpty && !first.content.isEmpty ? [first.content] : Array(NSOrderedSet(array: authors)) as? [String] ?? authors
+                var seenAuthors = Set<String>()
+                let names = authors.isEmpty && first.rights.isEmpty && !first.content.isEmpty ? [first.content] : authors.filter { seenAuthors.insert($0).inserted }
                 return Book(id: "gutenberg:\(id)", title: first.title, authors: names,
                             summary: files.isEmpty ? "Open this edition to check its formats and rights." : "An edition from Project Gutenberg’s official catalog. Public-domain status varies by country; see the source record.",
                             languages: Array(Set(group.flatMap(\.languages))).sorted(), subjects: Array(Set(group.flatMap(\.subjects))).sorted(),
