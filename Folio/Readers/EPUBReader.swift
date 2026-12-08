@@ -324,10 +324,10 @@ struct ReadingToolsSheet: View {
                     tool("Search in book", subtitle: "Look for a word or phrase", symbol: "magnifyingglass", action: .search)
                     tool("Read aloud controls", subtitle: "Listen to selected text", symbol: "speaker.wave.2", action: .speech)
                 }.padding(20)
-            }.background(SwiftUI.Color(.systemGroupedBackground))
+            }.background(FolioStyle.canvas)
                 .navigationTitle("Your reading space").navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done", action: close) } }
-        }.tint(SwiftUI.Color("AccentColor"))
+        }.tint(FolioStyle.accent)
     }
     private func tool(_ title: String, subtitle: String, symbol: String, action: Action) -> some View {
         Button { select(action) } label: {
@@ -338,7 +338,7 @@ struct ReadingToolsSheet: View {
                     Text(subtitle).font(.caption).foregroundStyle(.secondary)
                 }.frame(maxWidth: .infinity, alignment: .leading)
                 Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
-            }.padding(18).background(SwiftUI.Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18))
+            }.padding(18).background(FolioStyle.surface, in: RoundedRectangle(cornerRadius: 18))
         }.buttonStyle(.plain).accessibilityLabel(title)
     }
 }

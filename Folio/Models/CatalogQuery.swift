@@ -5,7 +5,7 @@ enum CatalogSource: String, CaseIterable, Identifiable, Codable, Sendable {
     var id: String { rawValue }
 }
 enum CatalogSort: String, CaseIterable, Identifiable, Codable, Sendable {
-    case relevance = "Best match", popular = "Popularity", rating = "Highest rated"
+    case relevance = "Catalog order", popular = "Popularity", rating = "Highest rated"
     case shortest = "Shortest first", longest = "Longest first", oldest = "Oldest first", newest = "Newest first", title = "Title A–Z"
     var id: String { rawValue }
     var openLibraryValue: String? {

@@ -14,12 +14,44 @@ final class FolioUITests: XCTestCase {
         for _ in 0..<5 where !app.switches["Continuous scrolling"].isHittable { app.swipeUp() }
         app.switches["Continuous scrolling"].tap()
     }
+    func testDiscoverGenreDoesNotTurnTitleSearchIntoSubjectSearch() {
+        let app = XCUIApplication(); app.launch()
+        let genre = app.buttons["genre.Fiction"]
+        XCTAssertTrue(genre.waitForExistence(timeout: 15)); genre.tap()
+        let search = app.textFields["catalog.query"]
+        XCTAssertTrue(search.waitForExistence(timeout: 10)); search.tap(); search.typeText("Pride and Prejudice\n")
+        app.buttons["catalog.filters"].tap()
+        let field = app.descendants(matching: .any).matching(identifier: "filters.field").firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10)); XCTAssertTrue(field.label.contains("All"))
+        let short = app.buttons["Under 200"]
+        for _ in 0..<5 where !short.isHittable { app.swipeUp() }
+        XCTAssertTrue(short.waitForExistence(timeout: 10)); short.tap()
+        app.buttons["filters.apply"].tap()
+        XCTAssertTrue(app.buttons["catalog.filters"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["catalog.filters"].label.contains("2"))
+        XCTAssertEqual(app.textFields["catalog.query"].value as? String, "Pride and Prejudice")
+        let capture = XCTAttachment(screenshot: app.screenshot()); capture.name = "Cozy Discover search and filters"; capture.lifetime = .keepAlways; add(capture)
+    }
+    func testCozyLibraryPalettes() {
+        let app = XCUIApplication(); app.launch()
+        for theme in ["Candlelit Reading Room", "Vintage Library Card", "Rainy Bookshop"] {
+            app.tabBars.buttons["Settings"].tap()
+            let picker = app.buttons["settings.libraryTheme"]
+            XCTAssertTrue(picker.waitForExistence(timeout: 10)); picker.tap()
+            app.buttons[theme].tap()
+            app.tabBars.buttons["Discover"].tap()
+            XCTAssertTrue(app.textFields["catalog.query"].waitForExistence(timeout: 10))
+            _ = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "book.")).firstMatch.waitForExistence(timeout: 3)
+            let capture = XCTAttachment(screenshot: app.screenshot()); capture.name = "Folio — " + theme; capture.lifetime = .keepAlways; add(capture)
+        }
+        app.tabBars.buttons["Settings"].tap(); app.buttons["settings.libraryTheme"].tap(); app.buttons["Candlelit Reading Room"].tap()
+    }
     // Real network integration: no hardcoded results or fake EPUB.
     // Availability of public services is required.
     func testLiveGutenbergDownloadReaderAndRelaunch() throws {
         let app = XCUIApplication(); app.launch()
         app.tabBars.buttons["Search"].tap()
-        let search = app.searchFields.firstMatch
+        let search = app.textFields["catalog.query"]
         XCTAssertTrue(search.waitForExistence(timeout: 20))
         search.tap(); search.typeText("Pride and Prejudice\n")
         let book = app.descendants(matching: .any).matching(identifier: "book.gutenberg:1342").firstMatch
@@ -33,7 +65,7 @@ final class FolioUITests: XCTestCase {
             let capture = XCTAttachment(screenshot: app.screenshot()); capture.lifetime = .keepAlways; add(capture)
         }
         if !found && app.staticTexts.allElementsBoundByIndex.contains(where: {
-            $0.label.hasPrefix("Project Gutenberg:") && $0.label.localizedCaseInsensitiveContains("timed out")
+            $0.label.hasPrefix("Project Gutenberg:") && ($0.label.localizedCaseInsensitiveContains("timed out") || $0.label.localizedCaseInsensitiveContains("did not respond in time"))
         }) {
             throw XCTSkip("Live Gutendex timed out. Reader rendering/offline tests run separately; search/download flow is unverified for this run. See attached diagnostics.")
         }

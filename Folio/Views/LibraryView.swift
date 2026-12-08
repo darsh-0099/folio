@@ -4,6 +4,7 @@ import Charts
 import UniformTypeIdentifiers
 
 struct LibraryView: View {
+    @ObservedObject private var appearance = LibraryAppearance.shared
     @Query(sort: \LibraryBook.added, order: .reverse) private var records: [LibraryBook]
     @Environment(\.modelContext) private var context
     @State private var query = ""
@@ -50,7 +51,7 @@ struct LibraryView: View {
                         })
                     }
                 } header: { Text("\(filtered.count) \(filtered.count == 1 ? "book" : "books")") }
-            }.scrollContentBackground(.hidden).background(FolioStyle.canvas).navigationTitle("Library")
+            }.scrollContentBackground(.hidden).background { PaperBackdrop() }.navigationTitle("Library")
                 .searchable(text: $query, prompt: "Search your library")
                 .toolbar {
                     Button { importPicker = true } label: { Label("Import book", systemImage: "square.and.arrow.down") }
@@ -108,7 +109,7 @@ private struct LibraryBookRow: View {
                     }
                 }.padding(.vertical, 4)
             }.accessibilityIdentifier("library.\(book.id)")
-                .swipeActions(edge: .leading) { if record.isDownloaded { Button("Read", systemImage: "book", action: open).tint(.accentColor) } }
+                .swipeActions(edge: .leading) { if record.isDownloaded { Button("Read", systemImage: "book", action: open).tint(FolioStyle.accent) } }
                 .swipeActions { Button("Remove", role: .destructive, action: remove) }
                 .contextMenu {
                     if record.isDownloaded { Button("Read", systemImage: "book", action: open) }
@@ -119,6 +120,7 @@ private struct LibraryBookRow: View {
     }
 }
 struct ActivityView: View {
+    @ObservedObject private var appearance = LibraryAppearance.shared
     @Query(sort: \ReadingDay.day) var days: [ReadingDay]
     @Query var books: [LibraryBook]
     @AppStorage("dailyGoal") var goal = 20
@@ -136,7 +138,7 @@ struct ActivityView: View {
         NavigationStack {
             List {
                 Section("Today") {
-                    Text("Make room for a good book.").font(.system(.title2, design: .serif, weight: .semibold))
+                    Text("Make room for a good book.").font(.system(.title2, design: .serif, weight: .medium))
                     LabeledContent("Reading time", value: "\(Int(todaySeconds / 60)) minutes")
                     ProgressView(value: min(todaySeconds / (Double(goal) * 60), 1)) { Text("Daily goal: \(goal) minutes") }
                     Stepper("Goal: \(goal) minutes", value: $goal, in: 5...180, step: 5)
@@ -145,7 +147,7 @@ struct ActivityView: View {
                     Chart {
                         ForEach(week, id: \.day) { point in
                             BarMark(x: .value("Day", point.day, unit: .day), y: .value("Minutes", point.minutes))
-                                .foregroundStyle(Color.accentColor)
+                                .foregroundStyle(FolioStyle.accent)
                                 .accessibilityLabel(point.day.formatted(.dateTime.weekday(.wide)))
                                 .accessibilityValue("\(Int(point.minutes)) minutes")
                         }
@@ -167,11 +169,12 @@ struct ActivityView: View {
                     if days.isEmpty { Text("Start reading to see your activity here.").foregroundStyle(.secondary) }
                 }
                 Section { Text("A streak day requires at least one minute of reading. Time is counted while the reader is visible and the app is active; an unattended reader pauses after two minutes without navigation.").font(.caption).foregroundStyle(.secondary) }
-            }.scrollContentBackground(.hidden).background(FolioStyle.canvas).navigationTitle("Activity")
+            }.scrollContentBackground(.hidden).background { PaperBackdrop() }.navigationTitle("Activity")
         }
     }
 }
 struct SettingsView: View {
+    @ObservedObject private var appearance = LibraryAppearance.shared
     @AppStorage("appAppearance") var appearance = "system"
     @Query var books: [LibraryBook]
     @Environment(\.modelContext) var context
@@ -181,6 +184,12 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section("Your reading room") {
+                    Picker("Library atmosphere", selection: $appearance.theme) {
+                        ForEach(LibraryTheme.allCases) { theme in Text(theme.name).tag(theme) }
+                    }.pickerStyle(.menu).accessibilityIdentifier("settings.libraryTheme")
+                    Text(appearance.theme.subtitle).font(.caption).foregroundStyle(FolioStyle.muted)
+                }
                 Section("Appearance") {
                     Picker("App theme", selection: $appearance) { Text("System").tag("system"); Text("Light").tag("light"); Text("Dark").tag("dark") }
                     NavigationLink("Reader preferences") { ReaderAppearance().navigationTitle("Reader preferences") }
@@ -202,7 +211,7 @@ struct SettingsView: View {
                 }
                 if let error { Section { Text(error).foregroundStyle(.red) } }
                 Section { LabeledContent("Folio", value: "\(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.2") · iOS 17+") }
-            }.scrollContentBackground(.hidden).background(FolioStyle.canvas).navigationTitle("Settings").onAppear { usage = LibraryFiles.usage() }
+            }.scrollContentBackground(.hidden).background { PaperBackdrop() }.navigationTitle("Settings").onAppear { usage = LibraryFiles.usage() }
                 .confirmationDialog("Delete every downloaded book?", isPresented: $confirmDelete, titleVisibility: .visible) {
                     Button("Delete downloads", role: .destructive) {
                         do { for book in books { DownloadManager.shared.cancel(book.id); try LibraryFiles.remove(book) }; try context.save(); usage = LibraryFiles.usage() }

@@ -4,6 +4,7 @@ import SwiftData
 @main @MainActor struct FolioApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) var delegate
     @AppStorage("appAppearance") var appearance = "system"
+    @ObservedObject private var libraryAppearance = LibraryAppearance.shared
     private let storage: Result<ModelContainer, Error>
     init() {
         storage = Result { try ModelContainer(for: LibraryBook.self, Annotation.self, ReadingDay.self) }
@@ -13,7 +14,7 @@ import SwiftData
         WindowGroup {
             switch storage {
             case .success(let container):
-                RootView().modelContainer(container).tint(Color("AccentColor"))
+                RootView().modelContainer(container).tint(libraryAppearance.theme.accent).foregroundStyle(FolioStyle.ink)
                     .preferredColorScheme(appearance == "system" ? nil : (appearance == "dark" ? .dark : .light))
             case .failure(let error):
                 ContentUnavailableView("Library unavailable", systemImage: "externaldrive.badge.exclamationmark", description: Text("Folio could not open its library: \(error.localizedDescription). Free storage if needed and relaunch the app."))
@@ -30,6 +31,7 @@ struct RootView: View {
             LibraryView().tabItem { Label("Library", systemImage: "books.vertical") }
             ActivityView().tabItem { Label("Activity", systemImage: "chart.bar") }
             SettingsView().tabItem { Label("Settings", systemImage: "gearshape") }
-        }.task { DownloadManager.shared.configure(context) }
+        }.toolbarBackground(FolioStyle.canvas, for: .tabBar).toolbarBackground(.visible, for: .tabBar)
+            .task { DownloadManager.shared.configure(context) }
     }
 }

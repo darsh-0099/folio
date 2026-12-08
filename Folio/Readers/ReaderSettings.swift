@@ -14,7 +14,7 @@ import ReadiumNavigator
     static var preferences: EPUBPreferences { preferences(from: .standard) }
     static func preferences(from d: UserDefaults) -> EPUBPreferences {
         let theme: Theme = d.string(forKey: "readerTheme") == "dark" ? .dark : (d.string(forKey: "readerTheme") == "sepia" ? .sepia : .light)
-        return EPUBPreferences(backgroundColor: ReadiumNavigator.Color(rawValue: theme == .dark ? 0x151719 : theme == .sepia ? 0xFAF4E8 : 0xFAF9F6),
+        return EPUBPreferences(backgroundColor: ReadiumNavigator.Color(rawValue: theme == .dark ? 0x151719 : theme == .sepia ? 0xF3E5CE : LibraryTheme.current.readerPaperHex),
                         columnCount: .one, fontFamily: d.string(forKey: "readerFont") == "Sans" ? .sansSerif : .iowanOldStyle,
                         fontSize: fontScale(percent: d.object(forKey: "readerSize") as? Double ?? 110),
                         lineHeight: bounded(d.object(forKey: "readerLine") as? Double ?? 1.5, in: 1...2.5, fallback: 1.5),
@@ -74,7 +74,7 @@ struct ReaderAppearance: View {
                 }
                 Button("Reset reader preferences") { reset = true }.font(.subheadline).frame(maxWidth: .infinity).padding(.vertical, 6)
             }.padding(24)
-        }.background(SwiftUI.Color(.systemGroupedBackground))
+        }.background(FolioStyle.canvas)
             .confirmationDialog("Reset reader appearance?", isPresented: $reset, titleVisibility: .visible) {
                 Button("Reset preferences", role: .destructive) { size = 110; line = 1.5; margin = 1; font = "Serif"; theme = "light"; scroll = false; changed() }
             }.onAppear { size = ReaderSettings.bounded(size, in: ReaderSettings.sizeRange, fallback: 110) }
@@ -86,7 +86,7 @@ struct ReaderAppearance: View {
             VStack(spacing: 8) { Text("Aa").font(.system(.title2, design: .serif)); Text(title).font(.caption.weight(.medium)) }
                 .foregroundStyle(ink).frame(maxWidth: .infinity).padding(.vertical, 14)
                 .background(color, in: RoundedRectangle(cornerRadius: 16))
-                .overlay(RoundedRectangle(cornerRadius: 16).stroke(theme == value ? SwiftUI.Color.accentColor : .primary.opacity(0.12), lineWidth: theme == value ? 2.5 : 1))
+                .overlay(RoundedRectangle(cornerRadius: 16).stroke(theme == value ? FolioStyle.accent : .primary.opacity(0.12), lineWidth: theme == value ? 2.5 : 1))
         }.buttonStyle(.plain).accessibilityLabel("\(title) theme").accessibilityAddTraits(theme == value ? .isSelected : [])
     }
 }
@@ -97,6 +97,6 @@ struct ReaderAppearanceSheet: View {
         NavigationStack {
             ReaderAppearance(changed: changed).navigationTitle("Reading style").navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done", action: close).accessibilityIdentifier("appearance.done") } }
-        }.tint(SwiftUI.Color("AccentColor"))
+        }.tint(FolioStyle.accent)
     }
 }

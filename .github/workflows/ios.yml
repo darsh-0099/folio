@@ -1,7 +1,7 @@
 name: iOS device IPA and tests
 on:
   push:
-    branches: [main]
+    branches: [main, codex/cozy-library]
   pull_request:
   workflow_dispatch:
     inputs:
