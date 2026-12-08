@@ -38,7 +38,7 @@ actor CatalogService {
             let config = URLSessionConfiguration.default
             config.timeoutIntervalForRequest = 8
             config.timeoutIntervalForResource = 12
-            config.urlCache = URLCache(memoryCapacity: 16_000_000, diskCapacity: 40_000_000)
+            config.urlCache = URLCache(memoryCapacity: 16_000_000, diskCapacity: 40_000_000, diskPath: nil)
             self.session = URLSession(configuration: config)
         }
     }
