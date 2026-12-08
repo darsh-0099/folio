@@ -1,14 +1,30 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
-struct CatalogCursor: Equatable {
+enum GutenbergRoute: String, Sendable { case official, gutendex }
+struct CatalogCursor: Equatable, Sendable {
     var gutenberg: Int? = 1
     var openLibrary: Int? = 1
+    var gutenbergRoute: GutenbergRoute = .official
     var hasMore: Bool { gutenberg != nil || openLibrary != nil }
+    mutating func apply(_ update: CatalogUpdate) {
+        if update.source == .gutenberg { gutenberg = update.next; if let route = update.route { gutenbergRoute = route } }
+        else { openLibrary = update.next }
+    }
 }
-struct CatalogPage {
-    var books: [Book]
-    var messages: [String]
-    var next: CatalogCursor
+struct CatalogPage: Sendable { var books: [Book]; var messages: [String]; var next: CatalogCursor }
+struct CatalogUpdate: Sendable {
+    var source: CatalogSource
+    var books: [Book] = []
+    var next: Int?
+    var error: String?
+    var route: GutenbergRoute?
+}
+struct CatalogHTTPError: LocalizedError {
+    var status: Int
+    var errorDescription: String? { status == 429 ? "This catalog is busy. Please wait before retrying." : "This catalog returned HTTP \(status). Please retry later." }
 }
 
 actor CatalogService {
@@ -20,15 +36,16 @@ actor CatalogService {
         if let session { self.session = session }
         else {
             let config = URLSessionConfiguration.default
-            config.timeoutIntervalForRequest = 30
+            config.timeoutIntervalForRequest = 8
+            config.timeoutIntervalForResource = 12
             config.urlCache = URLCache(memoryCapacity: 16_000_000, diskCapacity: 40_000_000)
             self.session = URLSession(configuration: config)
         }
     }
-    func get<T: Decodable>(_ url: URL, as: T.Type = T.self) async throws -> T {
+    private func data(_ url: URL) async throws -> Data {
         guard url.scheme == "https" else { throw FolioError.message("An insecure catalog URL was rejected.") }
         if let (date, data) = cache[url], Date().timeIntervalSince(date) < 900 {
-            return try JSONDecoder().decode(T.self, from: data)
+            return data
         }
         let host = url.host ?? ""
         // Reserve a slot before suspension, so concurrent callers remain spaced out.
@@ -37,23 +54,45 @@ actor CatalogService {
         let delay = slot.timeIntervalSinceNow
         if delay > 0 { try await Task.sleep(for: .seconds(delay)) }
         var request = URLRequest(url: url)
-        request.setValue("Folio/1.2 (personal iOS ebook reader; com.folio.reader)", forHTTPHeaderField: "User-Agent")
+        request.setValue("Folio/1.4 (https://github.com/darsh-0099/folio; personal ebook reader)", forHTTPHeaderField: "User-Agent")
         let (data, response) = try await session.data(for: request)
-        guard let response = response as? HTTPURLResponse, (200...299).contains(response.statusCode) else {
-            throw FolioError.message("The catalog is unavailable. Please try again later.")
-        }
-        let result = try JSONDecoder().decode(T.self, from: data)
+        try Task.checkCancellation()
+        guard let response = response as? HTTPURLResponse else { throw FolioError.message("This catalog returned an unreadable response.") }
+        guard (200...299).contains(response.statusCode) else { throw CatalogHTTPError(status: response.statusCode) }
         cache = cache.filter { Date().timeIntervalSince($0.value.0) < 900 }
         if cache.count >= 128, let oldest = cache.min(by: { $0.value.0 < $1.value.0 })?.key { cache[oldest] = nil }
         cache[url] = (Date(), data)
-        return result
+        return data
     }
-    func search(_ query: String, field: String = "q", language: String = "", cursor: CatalogCursor = CatalogCursor()) async -> CatalogPage {
-        async let gutenberg = gutenbergSearch(query, field: field, language: language, page: cursor.gutenberg)
-        async let library = openLibrarySearch(query, field: field, language: language, page: cursor.openLibrary)
-        let (g, o) = await (gutenberg, library)
-        return CatalogPage(books: Book.deduplicate(g.books + o.books), messages: [g.error, o.error].compactMap { $0 },
-                           next: CatalogCursor(gutenberg: g.next, openLibrary: o.next))
+    func get<T: Decodable>(_ url: URL, as: T.Type = T.self) async throws -> T { try JSONDecoder().decode(T.self, from: await data(url)) }
+    /// Each source yields independently: an unavailable Gutenberg never holds
+    /// Open Library results hostage. Stream termination cancels outstanding work.
+    func updates(_ query: String, field: String = "q", language: String = "", cursor: CatalogCursor = CatalogCursor(), filters: CatalogFilters = CatalogFilters(), sort: CatalogSort = .popular) -> AsyncStream<CatalogUpdate> {
+        AsyncStream { continuation in
+            let task = Task {
+                await withTaskGroup(of: CatalogUpdate.self) { group in
+                    if filters.source != .openLibrary {
+                        group.addTask { await self.gutenbergSearch(query, field: field, language: language, page: cursor.gutenberg, route: cursor.gutenbergRoute, filters: filters, sort: sort) }
+                    }
+                    if filters.source != .gutenberg {
+                        group.addTask { await self.openLibrarySearch(query, field: field, language: language, page: cursor.openLibrary, filters: filters, sort: sort) }
+                    }
+                    for await update in group {
+                        if Task.isCancelled { group.cancelAll(); break }
+                        continuation.yield(update)
+                    }
+                }
+                continuation.finish()
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+    func search(_ query: String, field: String = "q", language: String = "", cursor: CatalogCursor = CatalogCursor(), filters: CatalogFilters = CatalogFilters(), sort: CatalogSort = .popular) async -> CatalogPage {
+        var received: [CatalogSource: CatalogUpdate] = [:], next = cursor
+        for await update in updates(query, field: field, language: language, cursor: cursor, filters: filters, sort: sort) { received[update.source] = update; next.apply(update) }
+        if filters.source == .gutenberg { next.openLibrary = nil }
+        if filters.source == .openLibrary { next.gutenberg = nil }
+        return CatalogPage(books: Book.deduplicate((received[.gutenberg]?.books ?? []) + (received[.openLibrary]?.books ?? [])), messages: CatalogSource.allCases.compactMap { received[$0]?.error }, next: next)
     }
     nonisolated static func gutenbergURL(_ query: String, field: String, language: String, page: Int) -> URL {
         var c = URLComponents(string: "https://gutendex.com/books/")!
@@ -64,17 +103,43 @@ actor CatalogService {
         if !language.isEmpty { c.queryItems = (c.queryItems ?? []) + [.init(name: "languages", value: language)] }
         return c.url!
     }
-    private struct SourcePage {
-        var books: [Book] = []
-        var next: Int?
-        var error: String?
-    }
-    private func gutenbergSearch(_ query: String, field: String, language: String, page: Int?) async -> SourcePage {
-        guard let page else { return SourcePage() }
+    private func gutenbergSearch(_ query: String, field: String, language: String, page: Int?, route: GutenbergRoute, filters: CatalogFilters, sort: CatalogSort) async -> CatalogUpdate {
+        guard let page else { return CatalogUpdate(source: .gutenberg) }
         do {
-            let response = try await gutenbergPage(query, field: field, language: language, page: page)
-            return SourcePage(books: response.results.filter { $0.copyright == false }.map(\.book), next: response.next == nil ? nil : page + 1)
-        } catch { return SourcePage(next: page, error: "Project Gutenberg: \(error.localizedDescription)") }
+            if route == .gutendex {
+                do { return try await gutendexResult(query, field: field, language: language, page: page) }
+                catch { if !canFallback(error) { throw error } }
+            }
+            do {
+                let text = query.isEmpty ? filters.genre : query
+                let feed = try GutenbergOPDS.parse(await data(GutenbergOPDS.searchURL(text, page: page, sort: sort)))
+                var books = feed.books
+                if field == "title" || field == "author" {
+                    let words = query.split(whereSeparator: \.isWhitespace).map(String.init)
+                    books = books.filter { book in let text = field == "title" ? book.title : book.author; return words.allSatisfy { text.localizedCaseInsensitiveContains($0) } }
+                }
+                return CatalogUpdate(source: .gutenberg, books: books, next: feed.hasNext ? page + 1 : nil, route: .official)
+            } catch {
+                guard route == .official, canFallback(error) else { throw error }
+                return try await gutendexResult(query, field: field, language: language, page: page)
+            }
+        } catch {
+            if Task.isCancelled { return CatalogUpdate(source: .gutenberg) }
+            return CatalogUpdate(source: .gutenberg, next: page, error: "Project Gutenberg: \(friendly(error))", route: route)
+        }
+    }
+    private func gutendexResult(_ query: String, field: String, language: String, page: Int) async throws -> CatalogUpdate {
+        let response = try await gutenbergPage(query, field: field, language: language, page: page)
+        return CatalogUpdate(source: .gutenberg, books: response.results.filter { $0.copyright == false }.map(\.book), next: response.next == nil ? nil : page + 1, route: .gutendex)
+    }
+    private func canFallback(_ error: Error) -> Bool {
+        if error is CancellationError || (error as? URLError)?.code == .cancelled { return false }
+        if let error = error as? CatalogHTTPError { return (500...599).contains(error.status) }
+        return error is URLError || error is DecodingError
+    }
+    private func friendly(_ error: Error) -> String {
+        if (error as? URLError)?.code == .timedOut { return "This source did not respond in time. Other shelves and your offline library remain available." }
+        return error.localizedDescription
     }
     private func gutenbergPage(_ query: String, field: String, language: String, page: Int) async throws -> GutenbergPage {
         do { return try await get(Self.gutenbergURL(query, field: field, language: language, page: page)) }
@@ -98,19 +163,21 @@ actor CatalogService {
             return result
         }
     }
-    private func openLibrarySearch(_ query: String, field: String, language: String, page: Int?) async -> SourcePage {
-        guard let page else { return SourcePage() }
+    private func openLibrarySearch(_ query: String, field: String, language: String, page: Int?, filters: CatalogFilters, sort: CatalogSort) async -> CatalogUpdate {
+        guard let page else { return CatalogUpdate(source: .openLibrary) }
         do {
             var c = URLComponents(string: "https://openlibrary.org/search.json")!
             let field = ["q", "title", "author", "subject"].contains(field) ? field : "q"
             c.queryItems = [.init(name: field, value: query.isEmpty ? "public domain" : query),
                             .init(name: "limit", value: "24"), .init(name: "page", value: String(page)),
-                            .init(name: "fields", value: "key,title,author_name,first_publish_year,cover_i,language,ia,edition_key,subject,ebook_access")]
+                            .init(name: "fields", value: "key,title,author_name,first_publish_year,cover_i,language,ia,edition_key,subject,ebook_access,number_of_pages_median,ratings_average,ratings_count,readinglog_count")]
             if !language.isEmpty { c.queryItems?.append(.init(name: "language", value: Self.olLanguage(language))) }
+            if !filters.genre.isEmpty, field != "subject" { c.queryItems?.append(.init(name: "subject", value: filters.genre)) }
+            if let sort = sort.openLibraryValue { c.queryItems?.append(.init(name: "sort", value: sort)) }
             let response: OpenLibraryPage = try await get(c.url!)
             let more = response.numFound.map { page * 24 < $0 } ?? (response.docs.count == 24)
-            return SourcePage(books: response.docs.map(\.book), next: more && !response.docs.isEmpty ? page + 1 : nil)
-        } catch { return SourcePage(next: page, error: "Open Library: \(error.localizedDescription)") }
+            return CatalogUpdate(source: .openLibrary, books: response.docs.map(\.book), next: more && !response.docs.isEmpty ? page + 1 : nil)
+        } catch { return CatalogUpdate(source: .openLibrary, next: page, error: Task.isCancelled ? nil : "Open Library: \(friendly(error))") }
     }
     static func olLanguage(_ code: String) -> String {
         ["en":"eng", "fr":"fre", "de":"ger", "es":"spa", "it":"ita", "pt":"por"][code] ?? code
@@ -135,8 +202,13 @@ actor CatalogService {
             }
             book.files = BookFile.deduplicate(book.files)
             if !book.files.isEmpty { book.availability = "Openly licensed edition available" }
-        } else {
-            book.summary = "A Project Gutenberg edition. Download availability is based on the catalog’s copyright declaration. Check the source record and copyright law in your country before downloading."
+        } else if book.origin == "Project Gutenberg", let id = Int(book.id.replacingOccurrences(of: "gutenberg:", with: "")) {
+            let feed = try GutenbergOPDS.parse(await data(GutenbergOPDS.detailURL(id: id)))
+            if let edition = feed.books.first(where: { $0.id == book.id }) {
+                book.summary = edition.summary; book.subjects = edition.subjects; book.languages = edition.languages
+                book.authors = edition.authors.isEmpty ? book.authors : edition.authors
+                book.cover = edition.cover ?? book.cover; book.files = edition.files; book.availability = edition.availability
+            }
         }
         return book
     }

@@ -1,6 +1,6 @@
 import Foundation
 
-struct Book: Codable, Identifiable, Hashable {
+struct Book: Codable, Identifiable, Hashable, Sendable {
     var id: String
     var title: String
     var authors: [String]
@@ -16,6 +16,11 @@ struct Book: Codable, Identifiable, Hashable {
     var files: [BookFile] = []
     var availability: String = "Metadata only"
     var alternateEditions: [Book] = []
+    var pageCount: Int?
+    var rating: Double?
+    var ratingCount: Int?
+    var downloadCount: Int?
+    var readingLogCount: Int?
     var author: String { authors.joined(separator: ", ") }
     // Cross-catalog matches become an explicit edition group. Edition metadata and
     // source links remain available rather than being discarded in a title merge.
@@ -39,7 +44,7 @@ struct Book: Codable, Identifiable, Hashable {
         return output
     }
 }
-struct BookFile: Codable, Hashable, Identifiable {
+struct BookFile: Codable, Hashable, Identifiable, Sendable {
     var url: URL
     var format: String
     var rights: String
@@ -62,6 +67,7 @@ struct GutenbergBook: Decodable {
     var id: Int; var title: String; var authors: [Author]
     var languages: [String]; var subjects: [String]; var formats: [String: String]
     var copyright: Bool?
+    var download_count: Int?
     var book: Book {
         let preferred = formats["application/epub+zip"]
         let files: [BookFile] = copyright == false ? preferred.flatMap(URL.init(string:)).map {
@@ -71,7 +77,7 @@ struct GutenbergBook: Decodable {
                     languages: languages, subjects: subjects,
                     cover: formats["image/jpeg"].flatMap(URL.init(string:))?.https,
                     source: URL(string: "https://www.gutenberg.org/ebooks/\(id)")!, origin: "Project Gutenberg",
-                    files: files, availability: files.isEmpty ? "Rights not confirmed" : "Public domain in the USA")
+                    files: files, availability: files.isEmpty ? "Rights not confirmed" : "Public domain in the USA", downloadCount: download_count)
     }
 }
 struct OpenLibraryPage: Decodable { var docs: [OpenLibraryBook]; var numFound: Int? }
@@ -80,13 +86,20 @@ struct OpenLibraryBook: Decodable {
     var first_publish_year: Int?; var cover_i: Int?; var language: [String]?
     var ia: [String]?; var edition_key: [String]?; var subject: [String]?
     var ebook_access: String?
+    var number_of_pages_median: Int?
+    var ratings_average: Double?
+    var ratings_count: Int?
+    var readinglog_count: Int?
     var book: Book {
         Book(id: "ol:\(key)", title: title, authors: author_name ?? [], languages: language ?? [],
              subjects: Array((subject ?? []).prefix(12)), year: first_publish_year,
              cover: cover_i.flatMap { URL(string: "https://covers.openlibrary.org/b/id/\($0)-L.jpg") },
              source: URL(string: "https://openlibrary.org\(key)")!, origin: "Open Library",
              archiveIDs: Array((ia ?? []).prefix(4)), editions: Array((edition_key ?? []).prefix(8)),
-             availability: ebook_access == "borrowable" ? "Borrow through Open Library" : "Check edition availability")
+             availability: ebook_access == "borrowable" ? "Borrow through Open Library" : "Check edition availability",
+             pageCount: number_of_pages_median.flatMap { $0 > 0 ? $0 : nil },
+             rating: ratings_average.flatMap { (0...5).contains($0) ? $0 : nil },
+             ratingCount: ratings_count, readingLogCount: readinglog_count)
     }
 }
 extension URL {
