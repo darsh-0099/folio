@@ -10,8 +10,12 @@
 		0A2B102E23FBE764C7EB2C50 /* ReaderSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A2D044DEA1768DE03A79464 /* ReaderSettings.swift */; };
 		0AC59EC84302EFBF88B80706 /* CatalogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D46697527A49B35C7806C0B /* CatalogView.swift */; };
 		0DA2C909E6710A84837AAC7F /* RegressionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B3D4CC1331BC610AFE314FE /* RegressionTests.swift */; };
+		15CCA30B7494CF581C3E53BB /* CozyCatalogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8FDCF73D30A6ABCC8ED5545 /* CozyCatalogTests.swift */; };
 		262F73093B1C8E9406AF514E /* ReadiumAdapterGCDWebServer in Frameworks */ = {isa = PBXBuildFile; productRef = E3497497357CFC386E10B22B /* ReadiumAdapterGCDWebServer */; };
+		333F0749CCDD09E3D870119A /* CatalogDownloadTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9553753954C2803275501002 /* CatalogDownloadTests.swift */; };
+		3F1222AECA14ADC73262811B /* GutenbergOPDS.swift in Sources */ = {isa = PBXBuildFile; fileRef = 791547FD1E8E2AEA944BD1BE /* GutenbergOPDS.swift */; };
 		4E3D108373DC8902468B68A9 /* Book.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4EAFC860D7CC6DE92E413E5A /* Book.swift */; };
+		5487119509343443FA6217D8 /* CatalogFiltersView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEB870AD4A015D5976B572B6 /* CatalogFiltersView.swift */; };
 		5D66D20231FB94CF147E9066 /* ReadiumShared in Frameworks */ = {isa = PBXBuildFile; productRef = 28E04A1FA20F6176F1634321 /* ReadiumShared */; };
 		67CCE0A5B8A3B6D30755169C /* ReadiumStreamer in Frameworks */ = {isa = PBXBuildFile; productRef = D5BA1084E0647165F39AC070 /* ReadiumStreamer */; };
 		68BD71CBB96805BAB0F4C58B /* ReadingClock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 779966322B69664C316D67DD /* ReadingClock.swift */; };
@@ -25,11 +29,14 @@
 		B3A861B332B873CA2355AD82 /* ReaderRegressionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC94DACC80ED212B7F65DA3C /* ReaderRegressionTests.swift */; };
 		B589D7C031675E6E6AAF8D65 /* ReadiumNavigator in Frameworks */ = {isa = PBXBuildFile; productRef = C787B22EE2967327C302722D /* ReadiumNavigator */; };
 		B7927797085C06777BE27EAD /* BookImporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 511D2D28F1F9A40435351978 /* BookImporter.swift */; };
+		BAC7B3E66837B71404066BB7 /* TransferIntegrity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61E5AE1CDC6B88AC70317266 /* TransferIntegrity.swift */; };
 		BEA8E02A46B0BF0EC1E86C6B /* BookDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20F04ABAA84BC521F3EE4896 /* BookDetailView.swift */; };
 		BF27DEBBFA7A13E28B3B759B /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 54D4008A50CAB7A791191F9F /* Assets.xcassets */; };
 		D4C80F3D96A18089DF4D111E /* ReaderEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2550D48938B12C75DDDCC4FE /* ReaderEngine.swift */; };
 		D80B1198D79D123E2F469A18 /* LibraryQuery.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B66CD68E875233E1183A9C6 /* LibraryQuery.swift */; };
 		DE0C4B7B3D4697B4843158DF /* ReaderChrome.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8829D4D021B3C3CFCDFA7DF3 /* ReaderChrome.swift */; };
+		DE759E9474074934E1116A05 /* CatalogViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76B85C9C5988B4C890CB2F38 /* CatalogViewModel.swift */; };
+		E1673039DDB1A42A0C893321 /* CatalogQuery.swift in Sources */ = {isa = PBXBuildFile; fileRef = B74AFF76EABF714946BDF57F /* CatalogQuery.swift */; };
 		E58FD65580BE352E58476DDD /* FolioStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33579139E1E1F1B2AA0E1470 /* FolioStyle.swift */; };
 		EA45AB5F1D8D9B519B7A6C9C /* FolioTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D73FF8468112C40CEC30982 /* FolioTests.swift */; };
 		EAB1A148405B18B73E4FE347 /* Build3Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C506CBFCE3E5EDDF7DFB7E6 /* Build3Tests.swift */; };
@@ -72,12 +79,19 @@
 		54D4008A50CAB7A791191F9F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		5B8BAAD0990BFEBF5AC22207 /* Folio.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Folio.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		5F1903D2015BC37BC70B74B8 /* CatalogService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogService.swift; sourceTree = "<group>"; };
+		61E5AE1CDC6B88AC70317266 /* TransferIntegrity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransferIntegrity.swift; sourceTree = "<group>"; };
 		6BB51A125EC50A54621232F6 /* FolioTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = FolioTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		76B85C9C5988B4C890CB2F38 /* CatalogViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogViewModel.swift; sourceTree = "<group>"; };
 		779966322B69664C316D67DD /* ReadingClock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadingClock.swift; sourceTree = "<group>"; };
+		791547FD1E8E2AEA944BD1BE /* GutenbergOPDS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GutenbergOPDS.swift; sourceTree = "<group>"; };
 		8829D4D021B3C3CFCDFA7DF3 /* ReaderChrome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderChrome.swift; sourceTree = "<group>"; };
+		9553753954C2803275501002 /* CatalogDownloadTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogDownloadTests.swift; sourceTree = "<group>"; };
 		9A2D044DEA1768DE03A79464 /* ReaderSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderSettings.swift; sourceTree = "<group>"; };
 		9CEC680A68AB0D3810F2F61D /* FolioUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = FolioUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		B3818C1ADE44F0ED13C830D1 /* PDFReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PDFReader.swift; sourceTree = "<group>"; };
+		B74AFF76EABF714946BDF57F /* CatalogQuery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogQuery.swift; sourceTree = "<group>"; };
+		B8FDCF73D30A6ABCC8ED5545 /* CozyCatalogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CozyCatalogTests.swift; sourceTree = "<group>"; };
+		BEB870AD4A015D5976B572B6 /* CatalogFiltersView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogFiltersView.swift; sourceTree = "<group>"; };
 		DFCEF8A55D310F16584C2ED3 /* FolioApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolioApp.swift; sourceTree = "<group>"; };
 		E54E4C10406DB4088201C7C5 /* LibraryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryStore.swift; sourceTree = "<group>"; };
 		FC94DACC80ED212B7F65DA3C /* ReaderRegressionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderRegressionTests.swift; sourceTree = "<group>"; };
@@ -114,6 +128,7 @@
 			isa = PBXGroup;
 			children = (
 				4EAFC860D7CC6DE92E413E5A /* Book.swift */,
+				B74AFF76EABF714946BDF57F /* CatalogQuery.swift */,
 				1B66CD68E875233E1183A9C6 /* LibraryQuery.swift */,
 			);
 			path = Models;
@@ -123,6 +138,8 @@
 			isa = PBXGroup;
 			children = (
 				4C506CBFCE3E5EDDF7DFB7E6 /* Build3Tests.swift */,
+				9553753954C2803275501002 /* CatalogDownloadTests.swift */,
+				B8FDCF73D30A6ABCC8ED5545 /* CozyCatalogTests.swift */,
 				0D73FF8468112C40CEC30982 /* FolioTests.swift */,
 				FC94DACC80ED212B7F65DA3C /* ReaderRegressionTests.swift */,
 				1B3D4CC1331BC610AFE314FE /* RegressionTests.swift */,
@@ -142,7 +159,9 @@
 			isa = PBXGroup;
 			children = (
 				20F04ABAA84BC521F3EE4896 /* BookDetailView.swift */,
+				BEB870AD4A015D5976B572B6 /* CatalogFiltersView.swift */,
 				4D46697527A49B35C7806C0B /* CatalogView.swift */,
+				76B85C9C5988B4C890CB2F38 /* CatalogViewModel.swift */,
 				33579139E1E1F1B2AA0E1470 /* FolioStyle.swift */,
 				15BF330ECB4CC7BB5435AE8E /* LibraryView.swift */,
 			);
@@ -155,8 +174,10 @@
 				511D2D28F1F9A40435351978 /* BookImporter.swift */,
 				5F1903D2015BC37BC70B74B8 /* CatalogService.swift */,
 				1501E57849992875A0357D54 /* DownloadManager.swift */,
+				791547FD1E8E2AEA944BD1BE /* GutenbergOPDS.swift */,
 				2550D48938B12C75DDDCC4FE /* ReaderEngine.swift */,
 				779966322B69664C316D67DD /* ReadingClock.swift */,
+				61E5AE1CDC6B88AC70317266 /* TransferIntegrity.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -339,6 +360,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				EAB1A148405B18B73E4FE347 /* Build3Tests.swift in Sources */,
+				333F0749CCDD09E3D870119A /* CatalogDownloadTests.swift in Sources */,
+				15CCA30B7494CF581C3E53BB /* CozyCatalogTests.swift in Sources */,
 				EA45AB5F1D8D9B519B7A6C9C /* FolioTests.swift in Sources */,
 				B3A861B332B873CA2355AD82 /* ReaderRegressionTests.swift in Sources */,
 				0DA2C909E6710A84837AAC7F /* RegressionTests.swift in Sources */,
@@ -352,12 +375,16 @@
 				4E3D108373DC8902468B68A9 /* Book.swift in Sources */,
 				BEA8E02A46B0BF0EC1E86C6B /* BookDetailView.swift in Sources */,
 				B7927797085C06777BE27EAD /* BookImporter.swift in Sources */,
+				5487119509343443FA6217D8 /* CatalogFiltersView.swift in Sources */,
+				E1673039DDB1A42A0C893321 /* CatalogQuery.swift in Sources */,
 				FE322F2D3243AD37CF9C2840 /* CatalogService.swift in Sources */,
 				0AC59EC84302EFBF88B80706 /* CatalogView.swift in Sources */,
+				DE759E9474074934E1116A05 /* CatalogViewModel.swift in Sources */,
 				8FE96BE825F894D70AB8E463 /* DownloadManager.swift in Sources */,
 				F9F6D534620553BB1E2C48AC /* EPUBReader.swift in Sources */,
 				7A67B6146C9F761D81CCCBF0 /* FolioApp.swift in Sources */,
 				E58FD65580BE352E58476DDD /* FolioStyle.swift in Sources */,
+				3F1222AECA14ADC73262811B /* GutenbergOPDS.swift in Sources */,
 				D80B1198D79D123E2F469A18 /* LibraryQuery.swift in Sources */,
 				76383DB0133747984395A453 /* LibraryStore.swift in Sources */,
 				9E4FD77607201BADBA2E6329 /* LibraryView.swift in Sources */,
@@ -366,6 +393,7 @@
 				D4C80F3D96A18089DF4D111E /* ReaderEngine.swift in Sources */,
 				0A2B102E23FBE764C7EB2C50 /* ReaderSettings.swift in Sources */,
 				68BD71CBB96805BAB0F4C58B /* ReadingClock.swift in Sources */,
+				BAC7B3E66837B71404066BB7 /* TransferIntegrity.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -416,7 +444,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Folio;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -426,7 +454,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.3;
+				MARKETING_VERSION = 1.4;
 				PRODUCT_BUNDLE_IDENTIFIER = com.folio.reader;
 				SDKROOT = iphoneos;
 				SUPPORTS_MACCATALYST = NO;
@@ -556,7 +584,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Folio;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -566,7 +594,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.3;
+				MARKETING_VERSION = 1.4;
 				PRODUCT_BUNDLE_IDENTIFIER = com.folio.reader;
 				SDKROOT = iphoneos;
 				SUPPORTS_MACCATALYST = NO;

@@ -39,4 +39,19 @@ cover fallbacks. All three palettes are selectable under Settings → Your readi
 Existing cover artwork is preserved when available. Concept illustrations are design
 studies; actual test captures are separate artifacts.
 
-Verification is in progress. STATUS.md will contain the final evidence and limitations.
+## Transfer and search recovery
+
+Cancelled type-ahead requests no longer reserve future rate-limit slots. Only requests
+actually dispatched consume the respectful per-host interval. Submitting search or
+opening filters dismisses the keyboard.
+
+Gutenberg OPDS file lengths are catalog hints and can differ from the currently served
+mirror revision. Only those descriptors mark the catalog size as advisory. The actual
+HTTP transfer length remains checked for unencoded responses; URLSession transport,
+nonempty files, any supplied checksums and real Readium/PDFKit format validation still
+apply. Internet Archive file lengths remain strict.
+
+Verification passed: clean device Release build, 59 unit/rendering tests, all 4 UI
+tests (including live download/bookmark/relaunch/deletion), 17 catalog-core tests and
+4 local packaging tests. See [STATUS.md](STATUS.md) for run links, package checks,
+checksum and physical-device limitations.

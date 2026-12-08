@@ -4,23 +4,34 @@ Native SwiftUI eBook reader for iPhone, iOS 17+. Bundle ID: `com.folio.reader`.
 
 ## Status
 
-**Folio 1.3 (build 4)** repairs an extreme EPUB text-scaling bug and redesigns the
-reading interface. The clean arm64 device build, **52 unit/rendering tests** and
-**1 UI test passed** in [Actions run 47917013245](https://github.com/darsh-0099/folio/actions/runs/47917013245).
-The live catalog UI test was explicitly skipped because Gutendex timed out.
+**Folio 1.4 (build 5)** repairs Discover search, switches primary Gutenberg discovery
+from the timing-out Gutendex service to Gutenberg's official OPDS catalog, adds richer
+filters and introduces three cozy library palettes. The clean arm64 device build,
+**59 unit/rendering tests**, and **all 4 UI tests** passed in
+[Actions run 47958961070](https://github.com/darsh-0099/folio/actions/runs/47958961070).
+The live Gutenberg download/read/bookmark/relaunch/delete flow passed with no skips.
+The separate **17 catalog-core tests** and **4 packaging tests** also passed.
+See [verified status](docs/STATUS.md) for evidence and limitations.
 
-Build 3 passed navigation tests but contained a real readability defect: a 110% font
-setting was passed to Readium as 110x rather than 1.1x. Build 4 converts stored
-percentages correctly, retains existing library data/settings and adds actual EPUB
-DOM rendering checks. Install the update without deleting Folio; no download removal or manual reset is needed.
+Fast source results appear independently. Genre selection no longer changes the search
+field. Search is visible on Discover and Search, with debounce, cancellation and an
+explicit submit action. Filter by genre, language, source, first-publication year,
+estimated length and community rating; sort by popularity, rating, length, year or title.
+Detailed filters/sorts operate on loaded editions, and unknown metadata is excluded
+when its corresponding bound is active. Load more extends the set. These are not global
+catalog-wide rankings. Gutenberg search entries lack several fields until details are
+opened, so strict metadata filters can omit those entries. Open Library page counts are
+edition estimates, not EPUB screen counts or measured reading times.
 
-The reader now has compact controls, direct page navigation/search, a chapter/progress
-footer, automatic landscape focus mode, coordinated themes and a redesigned reading-style sheet. Catalog,
-library and book details use refreshed adaptive surfaces and typography. See
-[build 4 release notes](docs/RELEASE_BUILD_4.md) and [verified status](docs/STATUS.md).
+Choose Candlelit Reading Room, Vintage Library Card or Rainy Bookshop in Settings.
+Parchment, quiet grain, serif headings, bookplates and clothbound cover fallbacks extend
+through the native screens; existing artwork remains visible when available.
+See [build 5 notes](docs/RELEASE_BUILD_5.md) and [proposed next additions](docs/design/FEATURE_IDEAS.md).
 
-Physical SideStore installation, background transfers and broad device/accessibility
-checks remain manual. Previous navigation-test success did not establish readability.
+Build 4's EPUB font-scale correction remains: 110% is passed to Readium as 1.1,
+with actual DOM/viewport tests. Install the update without deleting Folio to retain
+library files, annotations and settings. Physical SideStore installation, background
+transfers and broad device/accessibility checks remain manual.
 
 ## Build entirely on GitHub
 
@@ -74,7 +85,8 @@ unsigned until SideStore signs it. Never install a simulator `.app` or ZIP of so
 ## Implemented
 
 - Five working tabs: live discovery, filtered search, offline library, activity and settings.
-- Gutendex public-domain catalog; Open Library official search/work metadata, covers,
+- Official Gutenberg OPDS public-domain catalog with recoverable-error Gutendex fallback;
+  Open Library official search/work metadata, covers,
   publication/language/subject information and edition identifiers; Archive metadata/files.
 - Source-attributed details, saved books, download progress/cancel/retry, file checks,
   missing-file recovery, storage usage and deletion.
@@ -82,7 +94,8 @@ unsigned until SideStore signs it. Never install a simulator `.app` or ZIP of so
   host during primary-site 502/503/504 outages. Authentication/permission errors, missing
   files and rate limits do not trigger fallback.
 - Conservative Archive rights allowlist: CC0, public-domain mark, CC BY 4.0 and CC BY-SA
-  4.0 URLs. Dark/restricted/private files are excluded. Gutenberg copyright must be false.
+  4.0 URLs. Dark/restricted/private files are excluded. Official Gutenberg requires an
+  explicit public-domain declaration; Gutendex fallback requires copyright to be false.
   Availability is a catalog declaration, not a worldwide copyright determination.
 - Readium EPUB pagination/scrolling, TOC, native selection, images and hyperlinks,
   font/spacing/margin/theme controls, locator-based resume, bookmarks, highlights and
@@ -100,7 +113,7 @@ unsigned until SideStore signs it. Never install a simulator `.app` or ZIP of so
 
 ## Tests and verification
 
-`FolioTests` contains 52 tests covering decoding, missing metadata, copyright/license/access gates,
+`FolioTests` covers decoding, missing metadata, copyright/license/access gates,
 malformed responses, duplicate records, streak boundaries, disk-backed SwiftData reopen,
 locator and annotation persistence, offline file existence/deletion and corrupt-download
 rejection. Build 3 adds real EPUB/PDF/TXT import, content deduplication, reimport,
@@ -109,13 +122,19 @@ fixture is an original MIT-licensed test publication, excluded from the Release 
 Build 4 also checks the font-scale unit, invalid preferences and real EPUB paragraph
 font/viewport metrics in narrow and wide containers, font-size changes and focus-mode
 layout. Reader captures are exported with the test results.
-Run tests through Actions or `xcodebuild test` on a Mac.
+Build 5 adds actual theme/contrast, genre/search-state and advisory-versus-strict
+download validation tests. Run tests through Actions or `xcodebuild test` on a Mac.
 
-`FolioUITests` covers tab navigation and reader settings. Push builds also run a live
+`FolioUITests` covers tab navigation, reader settings, all three library palettes and
+Discover search/filter behavior. Push builds also run a live
 Gutenberg search/download/read/bookmark/relaunch/delete integration test. Public catalog
-availability is required; a confirmed Gutendex timeout is reported as an explicit skip
+availability is required; a confirmed Gutenberg catalog timeout is reported as an explicit skip
 with attached diagnostics, rather than a passing download/read flow. Manual workflow runs can disable this live test with the
 `live_reading_flow` input.
+
+`swift test` runs the Foundation-only catalog/query/OPDS/transfer tests without iOS
+frameworks. The Linux CI uses the runner's installed Swift; native iOS tests use Apple's
+SDK separately.
 
 `python3 -m unittest discover -s scripts -p 'test_*.py'` exercises package rejection and
 project checks on Linux. This is not a substitute for Swift compilation or device tests.
@@ -142,7 +161,8 @@ See [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md) for the physical-device flow and
 
 ## Privacy and rights
 
-Queries reach Gutendex and Open Library; cover and download hosts receive normal HTTP
+Queries reach Project Gutenberg and Open Library, and Gutendex on fallback; cover and
+download hosts receive normal HTTP
 requests. Reading records remain in the app sandbox. Book downloads are excluded from
 backup to avoid duplicating large files; annotations and metadata use SwiftData.
 Public-domain status varies by country. Verify the source record before downloading.
