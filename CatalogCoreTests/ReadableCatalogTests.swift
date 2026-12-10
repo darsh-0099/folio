@@ -85,7 +85,7 @@ final class ReadableCatalogTests: XCTestCase {
         let original = Book(id: "ol:test", title: "Pride and Prejudice", authors: ["Jane Austen"], source: URL(string: "https://openlibrary.org/works/test")!, origin: "Open Library")
         let result = await service.freeEditions(for: original)
         let editions = result.books.flatMap { [$0] + $0.alternateEditions }
-        XCTAssertTrue(result.messages.isEmpty); XCTAssertEqual(Set(editions.map(\.origin)), ["Project Gutenberg", "Internet Archive"])
+        XCTAssertTrue(result.messages.isEmpty, result.messages.joined(separator: " · ")); XCTAssertEqual(Set(editions.map(\.origin)), ["Project Gutenberg", "Internet Archive"])
         XCTAssertTrue(editions.allSatisfy(\.hasReadableDownload)); XCTAssertFalse(editions.contains { $0.id == "archive:restricted" })
     }
 }
@@ -99,6 +99,11 @@ private final class ReadableStub: URLProtocol, @unchecked Sendable {
             if url.host == "www.gutenberg.org" {
                 let name = url.path.contains("search.opds") ? "search" : "edition"
                 data = try Data(contentsOf: XCTUnwrap(Bundle.module.url(forResource: name, withExtension: "xml", subdirectory: "Fixtures")))
+                if name == "edition", url.lastPathComponent == "26301.opds" {
+                    let text = String(decoding: data, as: UTF8.self).replacingOccurrences(of: "1342", with: "26301")
+                        .replacingOccurrences(of: "Public domain in the USA.", with: "Unknown")
+                    data = Data(text.utf8)
+                }
             } else if url.host == "openstax.org" { data = Data(#"{"meta":{"total_count":0},"items":[]}"#.utf8) }
             else if url.host == "wolnelektury.pl" { data = Data("[]".utf8) }
             else if url.path.contains("advancedsearch") {

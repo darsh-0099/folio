@@ -11,3 +11,10 @@ https://creativecommons.org/licenses/by-nc-sa/4.0/ . Third-party publisher text 
 relicensed by the repository's code license. No PDF or book artwork is included here.
 
 HTTP stubs in the tests are test-only. Production catalogs use real HTTPS services.
+
+`wolne-list.json` and `wolne-edition.json` are limited official API responses for
+Bolesław Prus's *Lalka*, fetched December 10, 2026 from
+https://wolnelektury.pl/api/books/ and https://wolnelektury.pl/api/books/lalka/ .
+The excerpt and editorial metadata retain their source attribution. Wolne Lektury's
+work, translation and editorial licenses apply independently of Folio's code license.
+See https://wolnelektury.pl/info/zasady-wykorzystania/ . No book file or cover is bundled.

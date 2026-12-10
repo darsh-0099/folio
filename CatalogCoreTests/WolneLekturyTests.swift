@@ -57,7 +57,7 @@ final class WolneLekturyTests: XCTestCase {
         let service = CatalogService(session: URLSession(configuration: config))
         let cursor = CatalogCursor(gutenberg: nil, openLibrary: nil, wolneLektury: 1)
         let page = await service.search("Lalka", language: "pl", cursor: cursor, filters: CatalogFilters(language: "pl", source: .wolneLektury))
-        XCTAssertTrue(page.messages.isEmpty); XCTAssertEqual(page.books.map(\.id), ["wolne:lalka"])
+        XCTAssertTrue(page.messages.isEmpty, page.messages.joined(separator: " · ")); XCTAssertEqual(page.books.map(\.id), ["wolne:lalka"])
         XCTAssertTrue(page.books.allSatisfy(\.hasReadableDownload)); XCTAssertFalse(page.next.hasMore)
         let english = await service.search("Lalka", language: "en", cursor: cursor, filters: CatalogFilters(language: "en", source: .wolneLektury))
         XCTAssertTrue(english.books.isEmpty)
@@ -70,7 +70,7 @@ private final class WolneStub: URLProtocol, @unchecked Sendable {
     override func startLoading() {
         guard let url = request.url else { return }
         do {
-            let name = url.path == "/api/books/" ? "wolne-list" : "wolne-edition"
+            let name = url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/")) == "api/books" ? "wolne-list" : "wolne-edition"
             let data = try Data(contentsOf: XCTUnwrap(Bundle.module.url(forResource: name, withExtension: "json", subdirectory: "Fixtures")))
             client?.urlProtocol(self, didReceive: HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: nil)!, cacheStoragePolicy: .notAllowed)
             client?.urlProtocol(self, didLoad: data); client?.urlProtocolDidFinishLoading(self)

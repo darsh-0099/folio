@@ -361,7 +361,7 @@ extension CatalogService {
         do {
             let candidates = try await wolneCandidates(query, field: field, genre: filters.genre)
             let batch = Array(candidates.dropFirst(max(0, page - 1) * 12).prefix(12))
-            if filters.availability != .downloadable {
+            if filters.availability != .downloadable && language.isEmpty {
                 return CatalogUpdate(source: .wolneLektury, books: batch, next: page * 12 < candidates.count ? page + 1 : nil)
             }
             var failures = 0, consecutiveFailures = 0
@@ -371,7 +371,7 @@ extension CatalogService {
                     let book = try await enrich(candidate)
                     consecutiveFailures = 0
                     let languageMatches = language.isEmpty || book.languages.map(Self.olLanguage).contains(Self.olLanguage(language))
-                    if book.hasReadableDownload && languageMatches {
+                    if (filters.availability != .downloadable || book.hasReadableDownload) && languageMatches {
                         continuation.yield(CatalogUpdate(source: .wolneLektury, books: [book], next: page, isPartial: true))
                     }
                 } catch {

@@ -212,7 +212,7 @@ struct SettingsView: View {
                     Link("Project Gutenberg", destination: URL(string: "https://www.gutenberg.org/policy/terms_of_use.html")!)
                     Link("Open Library", destination: URL(string: "https://openlibrary.org/developers/api")!)
                     Link("Internet Archive", destination: URL(string: "https://archive.org/about/terms.php")!)
-                    Text("Search queries are sent to Gutendex and Open Library. Covers and downloads contact the listed sources. Your library and reading activity stay on this device. No analytics or account required.").font(.caption)
+                    Text("Gutenberg text searches use the local index when available. Online discovery and edition checks contact the selected sources, including Gutenberg, Gutendex, Open Library, OpenStax, Wolne Lektury and Archive. Covers and downloads contact their providers. Your library and reading activity stay on this device. No analytics or account required.").font(.caption)
                 }
                 if let error { Section { Text(error).foregroundStyle(.red) } }
                 Section { LabeledContent("Folio", value: "\(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.2") · iOS 17+") }

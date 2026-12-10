@@ -9,7 +9,7 @@ enum WolneLekturyCatalog {
     }
     static func trusted(_ text: String?, prefix: String) -> URL? {
         guard let text, let url = URL(string: text), url.scheme == "https", url.host == "wolnelektury.pl",
-              url.user == nil, url.password == nil, url.port == nil, url.query == nil, url.fragment == nil, url.path.hasPrefix(prefix),
+              url.user == nil, url.password == nil, url.port == nil, url.query == nil, url.fragment == nil, (url.path + "/").hasPrefix(prefix),
               !url.path.contains("..") else { return nil }
         return url
     }
@@ -76,6 +76,11 @@ enum WolneLekturyCatalog {
     static func matches(_ book: Book, query: String, field: String) -> Bool {
         let text: String
         switch field { case "title": text = book.title; case "author": text = book.author; case "subject": text = book.subjects.joined(separator: " "); default: text = book.title + " " + book.author + " " + book.subjects.joined(separator: " ") }
-        return query.split(whereSeparator: \.isWhitespace).allSatisfy { text.range(of: String($0), options: [.caseInsensitive, .diacriticInsensitive]) != nil }
+        func normalized(_ value: String) -> String {
+            value.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "pl_PL"))
+                .replacingOccurrences(of: "ł", with: "l")
+        }
+        let searchable = normalized(text)
+        return query.split(whereSeparator: \.isWhitespace).allSatisfy { searchable.contains(normalized(String($0))) }
     }
 }
