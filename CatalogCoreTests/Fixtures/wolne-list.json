@@ -1,0 +1,19 @@
+[
+  {
+    "kind": "Epika",
+    "full_sort_key": "prus bolesl~0aw$lalka$1493",
+    "title": "Lalka",
+    "url": "https://wolnelektury.pl/katalog/lektura/lalka/",
+    "cover_color": "#961060",
+    "author": "Bolesław Prus",
+    "cover": "book/cover/lalka.jpg",
+    "epoch": "Pozytywizm",
+    "href": "https://wolnelektury.pl/api/books/lalka/",
+    "has_audio": true,
+    "genre": "Powieść",
+    "simple_thumb": "https://wolnelektury.pl/media/book/cover_api_thumb/lalka_nCyTxKb.jpg",
+    "slug": "lalka",
+    "cover_thumb": "book/cover_thumb/lalka_up4rQ5G.jpg",
+    "liked": null
+  }
+]

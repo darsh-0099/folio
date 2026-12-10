@@ -1,7 +1,7 @@
 import Foundation
 
 enum CatalogSource: String, CaseIterable, Identifiable, Codable, Sendable {
-    case gutenberg = "Project Gutenberg", openLibrary = "Open Library", openStax = "OpenStax"
+    case gutenberg = "Project Gutenberg", openLibrary = "Open Library", openStax = "OpenStax", wolneLektury = "Wolne Lektury"
     var id: String { rawValue }
 }
 enum CatalogSort: String, CaseIterable, Identifiable, Codable, Sendable {
@@ -86,9 +86,11 @@ enum CatalogQuery {
         }
     }
     static func genreMatches(_ genre: String, subjects: [String]) -> Bool {
-        let aliases: [String]
-        switch genre { case "Romance": aliases = ["romance", "love stories"]; case "Mystery": aliases = ["mystery", "detective"]; case "Mathematics": aliases = ["math"]; default: aliases = [genre] }
+        let aliases = genreTerms(genre)
         return subjects.contains { s in aliases.contains { s.localizedCaseInsensitiveContains($0) } }
+    }
+    static func genreTerms(_ genre: String) -> [String] {
+        switch genre { case "Romance": return ["romance", "love stories"]; case "Mystery": return ["mystery", "detective"]; case "Mathematics": return ["math"]; default: return [genre] }
     }
     private static func less(_ aValue: Double?, _ bValue: Double?, a: Book, b: Book, descending: Bool = false) -> Bool {
         switch (aValue, bValue) {

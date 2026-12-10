@@ -28,7 +28,7 @@ struct CatalogView: View {
                     }
                     sourceStatus
                     results
-                    Text("Project Gutenberg · OpenStax\nMetadata and alternatives: Open Library · Internet Archive\nA shared love of books. Check the source record for local rights.")
+                    Text("Project Gutenberg · Wolne Lektury · OpenStax\nMetadata and alternatives: Open Library · Internet Archive\nA shared love of books. Check the source record for local rights.")
                         .font(.caption2).foregroundStyle(FolioStyle.muted).lineSpacing(4).frame(maxWidth: .infinity).multilineTextAlignment(.center).padding(.top, 12)
                 }.padding(20)
             }.background { PaperBackdrop() }.scrollDismissesKeyboard(.interactively)

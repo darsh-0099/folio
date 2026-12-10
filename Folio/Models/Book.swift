@@ -27,15 +27,11 @@ struct Book: Codable, Identifiable, Hashable, Sendable {
     static func deduplicate(_ books: [Book]) -> [Book] {
         var output: [Book] = []
         var ids = Set<String>(), urls = Set<URL>()
-        func normalized(_ text: String) -> String {
-            text.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "en_US_POSIX"))
-                .components(separatedBy: CharacterSet.alphanumerics.inverted).filter { !$0.isEmpty }.sorted().joined(separator: " ")
-        }
         for book in books {
             guard ids.insert(book.id).inserted else { continue }
             if let url = book.files.first?.url, !urls.insert(url).inserted { continue }
             if !book.author.isEmpty, let index = output.firstIndex(where: {
-                $0.origin != book.origin && normalized($0.title) == normalized(book.title) && normalized($0.author) == normalized(book.author)
+                $0.origin != book.origin && $0.matchesWork(book)
             }) {
                 output[index].alternateEditions.append(book)
             } else { output.append(book) }

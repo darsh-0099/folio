@@ -20,7 +20,7 @@ struct CatalogRequest: Equatable {
     @Published var revision = 0
     @Published private(set) var hasMore = true
     private var generation = UUID()
-    private var cursor = CatalogCursor(openStax: 1)
+    private var cursor = CatalogCursor(openStax: 1, wolneLektury: 1)
     private var sourceBooks: [CatalogSource: [Book]] = [:]
     private let service: CatalogService
     init(service: CatalogService = .shared) { self.service = service }
@@ -30,7 +30,7 @@ struct CatalogRequest: Equatable {
         if more && (loading || !hasMore) { return }
         let token = UUID(); generation = token
         let request = request, snapshot = filters
-        if !more { cursor = CatalogCursor(openStax: 1); sourceBooks = [:]; books = []; messages = [:] }
+        if !more { cursor = CatalogCursor(openStax: 1, wolneLektury: 1); sourceBooks = [:]; books = []; messages = [:] }
         loading = true
         pending = Set(CatalogSource.allCases.filter { snapshot.source == nil || snapshot.source == $0 })
         defer { if token == generation { loading = false; pending = [] } }
@@ -43,7 +43,8 @@ struct CatalogRequest: Equatable {
             if snapshot.source != nil && snapshot.source != .gutenberg { cursor.gutenberg = nil }
             if snapshot.source != nil && snapshot.source != .openLibrary { cursor.openLibrary = nil }
             if snapshot.source != nil && snapshot.source != .openStax { cursor.openStax = nil }
-            books = Book.deduplicate((sourceBooks[.gutenberg] ?? []) + (sourceBooks[.openStax] ?? []) + (sourceBooks[.openLibrary] ?? []))
+            if snapshot.source != nil && snapshot.source != .wolneLektury { cursor.wolneLektury = nil }
+            books = Book.deduplicate((sourceBooks[.gutenberg] ?? []) + (sourceBooks[.wolneLektury] ?? []) + (sourceBooks[.openStax] ?? []) + (sourceBooks[.openLibrary] ?? []))
             hasMore = cursor.hasMore(for: snapshot.availability)
         }
     }

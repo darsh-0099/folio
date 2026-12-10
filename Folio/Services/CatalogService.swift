@@ -8,14 +8,16 @@ struct CatalogCursor: Equatable, Sendable {
     var gutenberg: Int? = 1
     var openLibrary: Int? = 1
     var openStax: Int? = nil
+    var wolneLektury: Int? = nil
     var gutenbergRoute: GutenbergRoute = .official
-    var hasMore: Bool { gutenberg != nil || openLibrary != nil || openStax != nil }
-    func hasMore(for availability: CatalogAvailability) -> Bool { availability == .downloadable ? gutenberg != nil || openStax != nil : hasMore }
+    var hasMore: Bool { gutenberg != nil || openLibrary != nil || openStax != nil || wolneLektury != nil }
+    func hasMore(for availability: CatalogAvailability) -> Bool { availability == .downloadable ? gutenberg != nil || openStax != nil || wolneLektury != nil : hasMore }
     mutating func apply(_ update: CatalogUpdate) {
         guard !update.isPartial else { return }
         if update.source == .gutenberg { gutenberg = update.next; if let route = update.route { gutenbergRoute = route } }
         else if update.source == .openLibrary { openLibrary = update.next }
-        else { openStax = update.next }
+        else if update.source == .openStax { openStax = update.next }
+        else { wolneLektury = update.next }
     }
 }
 struct CatalogPage: Sendable { var books: [Book]; var messages: [String]; var next: CatalogCursor }
@@ -37,7 +39,9 @@ actor CatalogService {
     private var lastRequest: [String: Date] = [:]
     private var cache: [URL: (Date, Data)] = [:]
     private let session: URLSession
-    init(session: URLSession? = nil) {
+    private let index: GutenbergIndex?
+    init(session: URLSession? = nil, index: GutenbergIndex? = nil) {
+        self.index = index ?? (session == nil ? GutenbergIndex.bundled : nil)
         if let session { self.session = session }
         else {
             let config = URLSessionConfiguration.default
@@ -62,7 +66,7 @@ actor CatalogService {
             lastRequest[host] = Date(); break
         }
         var request = URLRequest(url: url)
-        request.setValue("Folio/1.5 (https://github.com/darsh-0099/folio; personal ebook reader)", forHTTPHeaderField: "User-Agent")
+        request.setValue("Folio/1.6 (https://github.com/darsh-0099/folio; personal ebook reader)", forHTTPHeaderField: "User-Agent")
         let (data, response) = try await session.data(for: request)
         try Task.checkCancellation()
         guard let response = response as? HTTPURLResponse else { throw FolioError.message("This catalog returned an unreadable response.") }
@@ -90,6 +94,9 @@ actor CatalogService {
                     if (filters.source == nil || filters.source == .openStax), cursor.openStax != nil {
                         group.addTask { await self.openStaxSearch(query, field: field, page: cursor.openStax, genre: filters.genre) }
                     }
+                    if (filters.source == nil || filters.source == .wolneLektury), cursor.wolneLektury != nil {
+                        group.addTask { await self.wolneSearch(query, field: field, language: language, page: cursor.wolneLektury, filters: filters, continuation: continuation) }
+                    }
                     if filters.source == nil || filters.source == .openLibrary {
                         group.addTask { await self.openLibrarySearch(query, field: field, language: language, page: cursor.openLibrary, filters: filters, sort: sort) }
                     }
@@ -112,7 +119,8 @@ actor CatalogService {
         if filters.source != nil && filters.source != .gutenberg { next.gutenberg = nil }
         if filters.source != nil && filters.source != .openLibrary { next.openLibrary = nil }
         if filters.source != nil && filters.source != .openStax { next.openStax = nil }
-        return CatalogPage(books: Book.deduplicate((received[.gutenberg]?.books ?? []) + (received[.openStax]?.books ?? []) + (received[.openLibrary]?.books ?? [])), messages: CatalogSource.allCases.compactMap { received[$0]?.error }, next: next)
+        if filters.source != nil && filters.source != .wolneLektury { next.wolneLektury = nil }
+        return CatalogPage(books: Book.deduplicate((received[.gutenberg]?.books ?? []) + (received[.wolneLektury]?.books ?? []) + (received[.openStax]?.books ?? []) + (received[.openLibrary]?.books ?? [])), messages: CatalogSource.allCases.compactMap { received[$0]?.error }, next: next)
     }
     private func verifiedGutenbergSearch(_ query: String, field: String, language: String, cursor: CatalogCursor, filters: CatalogFilters, sort: CatalogSort, continuation: AsyncStream<CatalogUpdate>.Continuation) async -> CatalogUpdate {
         let listing = await gutenbergSearch(query, field: field, language: language, page: cursor.gutenberg, route: cursor.gutenbergRoute, filters: filters, sort: sort)
@@ -164,6 +172,9 @@ actor CatalogService {
     }
     private func gutenbergSearch(_ query: String, field: String, language: String, page: Int?, route: GutenbergRoute, filters: CatalogFilters, sort: CatalogSort) async -> CatalogUpdate {
         guard let page else { return CatalogUpdate(source: .gutenberg) }
+        if !query.isEmpty, let index, let result = try? index.search(query, field: field, language: language, genre: filters.genre, page: page) {
+            return CatalogUpdate(source: .gutenberg, books: result.books, next: result.hasNext ? page + 1 : nil, route: .official)
+        }
         do {
             if route == .gutendex {
                 do { return try await gutendexResult(query, field: field, language: language, page: page) }
@@ -239,7 +250,7 @@ actor CatalogService {
         } catch { return CatalogUpdate(source: .openLibrary, next: page, error: Task.isCancelled ? nil : "Open Library: \(friendly(error))") }
     }
     static func olLanguage(_ code: String) -> String {
-        ["en":"eng", "fr":"fre", "de":"ger", "es":"spa", "it":"ita", "pt":"por"][code] ?? code
+        ["en":"eng", "fr":"fre", "de":"ger", "es":"spa", "it":"ita", "pt":"por", "pl":"pol", "uk":"ukr", "ru":"rus", "lt":"lit"][code] ?? code
     }
     func enrich(_ original: Book) async throws -> Book {
         var book = original
@@ -261,13 +272,17 @@ actor CatalogService {
             }
             book.files = BookFile.deduplicate(book.files)
             if !book.files.isEmpty { book.availability = "Openly licensed edition available" }
+        } else if book.origin == "Wolne Lektury", let url = WolneLekturyCatalog.detailURL(String(book.id.dropFirst("wolne:".count))), book.id.hasPrefix("wolne:") {
+            let edition: WolneLekturyCatalog.Edition = try await get(url)
+            guard let resolved = edition.book(slug: String(book.id.dropFirst("wolne:".count))) else { throw FolioError.message("This publisher edition could not be verified.") }
+            book = resolved
         } else if book.origin == "Project Gutenberg", let id = Int(book.id.replacingOccurrences(of: "gutenberg:", with: "")) {
             let feed = try GutenbergOPDS.parse(await data(GutenbergOPDS.detailURL(id: id)))
             if let edition = feed.books.first(where: { $0.id == book.id }) {
                 book.summary = edition.summary; book.subjects = edition.subjects; book.languages = edition.languages
                 book.authors = edition.authors.isEmpty ? book.authors : edition.authors
                 book.cover = edition.cover ?? book.cover; book.files = edition.files; book.availability = edition.availability
-            }
+            } else { throw FolioError.message("Gutenberg did not return this edition. Please retry later.") }
         }
         return book
     }
@@ -283,8 +298,9 @@ extension CatalogService {
         async let gutenberg = matchingGutenberg(original)
         async let openStax = matchingOpenStax(original)
         async let archive = matchingArchive(original)
-        let (g, s, a) = await (gutenberg, openStax, archive)
-        return FreeEditionResult(books: Book.deduplicate(g.books + s.books + a.books), messages: g.messages + s.messages + a.messages)
+        async let wolne = matchingWolne(original)
+        let (g, s, a, w) = await (gutenberg, openStax, archive, wolne)
+        return FreeEditionResult(books: Book.deduplicate(g.books + w.books + s.books + a.books), messages: g.messages + w.messages + s.messages + a.messages)
     }
     private func matchingGutenberg(_ original: Book) async -> FreeEditionResult {
         let listing = await gutenbergSearch(original.title, field: "title", language: "", page: 1, route: .official, filters: .broadCatalog, sort: .popular)
@@ -331,6 +347,56 @@ extension CatalogService {
             }
             return result
         } catch { return FreeEditionResult(messages: Task.isCancelled ? [] : ["Internet Archive: \(friendly(error))"]) }
+    }
+}
+extension CatalogService {
+    private func wolneCandidates(_ query: String, field: String, genre: String) async throws -> [Book] {
+        let entries: [WolneLekturyCatalog.Entry] = try await get(WolneLekturyCatalog.listURL)
+        return entries.compactMap(\.book).filter {
+            WolneLekturyCatalog.matches($0, query: query, field: field) && (genre.isEmpty || CatalogQuery.genreMatches(genre, subjects: $0.subjects))
+        }
+    }
+    private func wolneSearch(_ query: String, field: String, language: String, page: Int?, filters: CatalogFilters, continuation: AsyncStream<CatalogUpdate>.Continuation) async -> CatalogUpdate {
+        guard let page else { return CatalogUpdate(source: .wolneLektury) }
+        do {
+            let candidates = try await wolneCandidates(query, field: field, genre: filters.genre)
+            let batch = Array(candidates.dropFirst(max(0, page - 1) * 12).prefix(12))
+            if filters.availability != .downloadable {
+                return CatalogUpdate(source: .wolneLektury, books: batch, next: page * 12 < candidates.count ? page + 1 : nil)
+            }
+            var failures = 0, consecutiveFailures = 0
+            for candidate in batch {
+                try Task.checkCancellation()
+                do {
+                    let book = try await enrich(candidate)
+                    consecutiveFailures = 0
+                    let languageMatches = language.isEmpty || book.languages.map(Self.olLanguage).contains(Self.olLanguage(language))
+                    if book.hasReadableDownload && languageMatches {
+                        continuation.yield(CatalogUpdate(source: .wolneLektury, books: [book], next: page, isPartial: true))
+                    }
+                } catch {
+                    if Task.isCancelled { throw CancellationError() }
+                    failures += 1; consecutiveFailures += 1
+                    if consecutiveFailures >= 2 { break }
+                }
+            }
+            return CatalogUpdate(source: .wolneLektury, next: failures > 0 ? page : page * 12 < candidates.count ? page + 1 : nil,
+                                 error: failures > 0 ? "Some Wolne Lektury editions could not be checked. Retry to check their files." : nil)
+        } catch { return CatalogUpdate(source: .wolneLektury, next: page, error: Task.isCancelled ? nil : "Wolne Lektury: \(friendly(error))") }
+    }
+    private func matchingWolne(_ original: Book) async -> FreeEditionResult {
+        do {
+            let candidates = try await wolneCandidates(original.title, field: "title", genre: "").filter { original.matchesWork($0) }
+            var result = FreeEditionResult()
+            for candidate in candidates.prefix(5) {
+                try Task.checkCancellation()
+                do {
+                    let edition = try await enrich(candidate)
+                    if original.matchesWork(edition) && edition.hasReadableDownload { result.books.append(edition) }
+                } catch { if Task.isCancelled { throw CancellationError() }; result.messages.append("Wolne Lektury edition check: \(friendly(error))") }
+            }
+            return result
+        } catch { return FreeEditionResult(messages: Task.isCancelled ? [] : ["Wolne Lektury: \(friendly(error))"]) }
     }
 }
 

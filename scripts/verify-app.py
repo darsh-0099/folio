@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-import pathlib, plistlib, subprocess, sys
+import pathlib, plistlib, sqlite3, subprocess, sys
 app = pathlib.Path(sys.argv[1])
 info = plistlib.loads((app / 'Info.plist').read_bytes())
 assert info['CFBundleIdentifier'] == 'com.folio.reader'
@@ -9,6 +9,10 @@ exe = app / info['CFBundleExecutable']
 assert 'arm64' in subprocess.check_output(['lipo', '-archs', str(exe)], text=True)
 assert (app / 'Assets.car').is_file(), 'Missing compiled assets'
 assert info.get('CFBundleIcons'), 'Missing app icons'
+with sqlite3.connect(f'file:{app / "Gutenberg.sqlite"}?mode=ro', uri=True) as db:
+    assert db.execute('PRAGMA integrity_check').fetchone()[0] == 'ok', 'Corrupt search index'
+    assert int(db.execute("SELECT value FROM metadata WHERE key='count'").fetchone()[0]) > 10000, 'Incomplete search index'
+    assert db.execute("SELECT rowid FROM search WHERE search MATCH ?", ('title : ("Pride"* AND "Prejudice"*)',)).fetchall(), 'Unsearchable catalog'
 for target in ('ReadiumShared', 'ReadiumStreamer', 'ReadiumNavigator'):
     bundles = [p for p in app.glob('*.bundle') if target in p.name]
     assert bundles, f'Missing SwiftPM resources for {target}'

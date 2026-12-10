@@ -2,6 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 command -v xcodebuild >/dev/null || { echo 'Apple Xcode on macOS is required for an iOS device binary.' >&2; exit 1; }
+python3 scripts/build-catalog-index.py
 xcodegen generate
 xcodebuild -resolvePackageDependencies -project Folio.xcodeproj -scheme Folio
 xcodebuild clean build -project Folio.xcodeproj -scheme Folio -configuration Release \

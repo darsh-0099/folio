@@ -54,6 +54,7 @@ jobs:
           FOLIO_TEST_SELECTION=()
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.live_reading_flow }}" = "false" ]; then
             FOLIO_TEST_SELECTION+=("-skip-testing:FolioUITests/FolioUITests/testLiveGutenbergDownloadReaderAndRelaunch")
+            FOLIO_TEST_SELECTION+=("-skip-testing:FolioUITests/FolioUITests/testLiveWolneLekturyDownloadReaderAndRelaunch")
           fi
           xcodebuild test -project Folio.xcodeproj -scheme Folio -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -derivedDataPath build/tests -resultBundlePath build/Tests.xcresult -test-timeouts-enabled YES -default-test-execution-time-allowance 480 -maximum-test-execution-time-allowance 600 "${FOLIO_TEST_SELECTION[@]}" CODE_SIGNING_ALLOWED=NO
       - name: Export reader render captures

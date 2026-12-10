@@ -204,6 +204,11 @@ struct SettingsView: View {
                     Text("Folio does not send your book text to an AI service. System Look Up and Translate are available in the EPUB selection menu. Reading never requires an API key.").font(.callout).foregroundStyle(.secondary)
                 }
                 Section("Sources and privacy") {
+                    if let snapshot = GutenbergIndex.bundled?.snapshot {
+                        LabeledContent("Gutenberg search index", value: "\(snapshot.count.formatted()) text editions")
+                        Text("Catalog snapshot \(snapshot.generated.prefix(10)). Search metadata is stored on your phone. Free formats are checked online before download. App updates refresh this snapshot.").font(.caption).foregroundStyle(.secondary)
+                    }
+                    Link("Wolne Lektury and edition rights", destination: WolneLekturyCatalog.termsURL)
                     Link("Project Gutenberg", destination: URL(string: "https://www.gutenberg.org/policy/terms_of_use.html")!)
                     Link("Open Library", destination: URL(string: "https://openlibrary.org/developers/api")!)
                     Link("Internet Archive", destination: URL(string: "https://archive.org/about/terms.php")!)

@@ -87,7 +87,12 @@ struct BookDetailView: View {
             .confirmationDialog("Remove book from Library?", isPresented: $confirmRemove, titleVisibility: .visible) {
                 Button("Remove book", role: .destructive) { if let record { perform { try LibraryRepository.remove(record, context: context) } } }
             } message: { Text("The download, bookmarks and notes for this edition will be removed.") }
-            .task { await enrich() }
+            .task {
+                await enrich()
+                if !Task.isCancelled && book.origin != "Imported file" && book.files.isEmpty && record?.isDownloaded != true && freeSearch == nil {
+                    freeSearchRevision += 1
+                }
+            }
             .task(id: freeSearchRevision) {
                 guard freeSearchRevision > 0 else { return }
                 findingFree = true; freeSearch = nil
@@ -98,12 +103,12 @@ struct BookDetailView: View {
             .fullScreenCover(item: $reader) { ReaderDestination(record: $0) }
     }
     @ViewBuilder private var freeEditionSection: some View {
-    if book.files.isEmpty && record?.isDownloaded != true {
+    if book.origin != "Imported file" && book.files.isEmpty && record?.isDownloaded != true {
         VStack(alignment: .leading, spacing: 10) {
             Label(book.availability.contains("Borrow") ? "External borrowing only" : "No free download confirmed for this edition", systemImage: "info.circle").font(.headline)
             Text("A catalog record does not always include a downloadable book. Check other legal sources for a matching free edition.").font(.callout).foregroundStyle(FolioStyle.muted)
-            Button("Find a free edition", systemImage: "magnifyingglass") { freeSearchRevision += 1 }.buttonStyle(.borderedProminent).foregroundStyle(FolioStyle.onAccent).disabled(findingFree).accessibilityIdentifier("edition.findFree")
-            if findingFree { ProgressView("Checking Gutenberg, OpenStax and Archive…") }
+            Button(freeSearch == nil ? "Find a free edition" : "Check for free editions again", systemImage: "magnifyingglass") { freeSearchRevision += 1 }.buttonStyle(.borderedProminent).foregroundStyle(FolioStyle.onAccent).disabled(findingFree).accessibilityIdentifier("edition.findFree")
+            if findingFree { ProgressView("Checking other book sources…") }
             if let result = freeSearch {
                 ForEach(result.books) { edition in
                     NavigationLink { BookDetailView(book: edition) } label: { Label("\(edition.origin) · Free \(edition.files.first?.format.uppercased() ?? "ebook")", systemImage: "book") }.accessibilityIdentifier("edition.free.\(edition.id)")

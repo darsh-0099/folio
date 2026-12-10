@@ -64,12 +64,18 @@ final class FolioUITests: XCTestCase {
     // Real network integration: no hardcoded results or fake EPUB.
     // Availability of public services is required.
     func testLiveGutenbergDownloadReaderAndRelaunch() throws {
+        try liveDownloadReaderAndRelaunch(query: "Pride and Prejudice", id: "gutenberg:1342", downloadIdentifier: "download.epub.compact")
+    }
+    func testLiveWolneLekturyDownloadReaderAndRelaunch() throws {
+        try liveDownloadReaderAndRelaunch(query: "Lalka", id: "wolne:lalka", downloadIdentifier: "download.epub")
+    }
+    private func liveDownloadReaderAndRelaunch(query: String, id: String, downloadIdentifier: String) throws {
         let app = XCUIApplication(); app.launch()
         app.tabBars.buttons["Search"].tap()
         let search = app.textFields["catalog.query"]
         XCTAssertTrue(search.waitForExistence(timeout: 20))
-        search.tap(); search.typeText("Pride and Prejudice\n")
-        let book = app.descendants(matching: .any).matching(identifier: "book.gutenberg:1342").firstMatch
+        search.tap(); search.typeText(query + "\n")
+        let book = app.descendants(matching: .any).matching(identifier: "book." + id).firstMatch
         if !book.waitForExistence(timeout: 45) {
             let retry = app.buttons["catalog.retry"]
             if retry.exists && retry.isHittable { retry.tap() }
@@ -84,9 +90,9 @@ final class FolioUITests: XCTestCase {
         }) {
             throw XCTSkip("Live Gutendex timed out. Reader rendering/offline tests run separately; search/download flow is unverified for this run. See attached diagnostics.")
         }
-        XCTAssertTrue(found, "Live Gutenberg search did not return #1342; see catalog diagnostic"); book.tap()
+        XCTAssertTrue(found, "Live search did not return \(id); see catalog diagnostic"); book.tap()
         // Exercise a real compact EPUB; illustrated scans can be tens of MB.
-        let download = app.buttons["download.epub.compact"].firstMatch
+        let download = app.buttons[downloadIdentifier].firstMatch
         for _ in 0..<5 where !download.isHittable { app.swipeUp() }
         if download.exists { download.tap() }
         let read = app.buttons["reader.open"]
@@ -119,7 +125,7 @@ final class FolioUITests: XCTestCase {
         app.webViews.firstMatch.swipeLeft()
         app.terminate(); app.launch()
         app.tabBars.buttons["Library"].tap()
-        let saved = app.descendants(matching: .any).matching(identifier: "library.gutenberg:1342").firstMatch
+        let saved = app.descendants(matching: .any).matching(identifier: "library." + id).firstMatch
         XCTAssertTrue(saved.waitForExistence(timeout: 30)); saved.tap()
         let resume = app.buttons["reader.open"]
         for _ in 0..<5 where !resume.isHittable { app.swipeUp() }
@@ -145,7 +151,7 @@ final class FolioUITests: XCTestCase {
         let deletedCapture = XCTAttachment(screenshot: app.screenshot()); deletedCapture.name = "Deleted download — library record retained"; deletedCapture.lifetime = .keepAlways; add(deletedCapture)
         // Reopen after termination to verify this is persistent state, not a transient UI.
         app.terminate(); app.launch(); app.tabBars.buttons["Library"].tap()
-        let retained = app.descendants(matching: .any).matching(identifier: "library.gutenberg:1342").firstMatch
+        let retained = app.descendants(matching: .any).matching(identifier: "library." + id).firstMatch
         XCTAssertTrue(retained.waitForExistence(timeout: 20)); retained.tap()
         XCTAssertTrue(app.buttons["download.epub"].firstMatch.waitForExistence(timeout: 20))
         XCTAssertFalse(app.buttons["reader.open"].exists)

@@ -39,8 +39,8 @@ struct CatalogFiltersView: View {
                 Section("Find a story") {
                     Picker("Search by", selection: $draft.field) { Text("All").tag("q"); Text("Title").tag("title"); Text("Author").tag("author"); Text("Subject").tag("subject") }.accessibilityIdentifier("filters.field")
                     Picker("Genre", selection: $draft.genre) { Text("All genres").tag(""); ForEach(CatalogFilters.genres, id: \.self) { Text($0).tag($0) } }
-                    Picker("Language", selection: $draft.language) { Text("All languages").tag(""); Text("English").tag("en"); Text("French").tag("fr"); Text("German").tag("de"); Text("Spanish").tag("es"); Text("Italian").tag("it"); Text("Portuguese").tag("pt") }
-                    Picker("Source", selection: $draft.source) { Text("All sources").tag(nil as CatalogSource?); ForEach(CatalogSource.allCases.filter { draft.availability != .downloadable || $0 != .openLibrary }) { Text($0.rawValue).tag(Optional($0)) } }
+                    Picker("Language", selection: $draft.language) { Text("All languages").tag(""); Text("English").tag("en"); Text("French").tag("fr"); Text("German").tag("de"); Text("Spanish").tag("es"); Text("Italian").tag("it"); Text("Portuguese").tag("pt"); Text("Polish").tag("pl"); Text("Ukrainian").tag("uk"); Text("Russian").tag("ru"); Text("Lithuanian").tag("lt") }.accessibilityIdentifier("filters.language")
+                    Picker("Source", selection: $draft.source) { Text("All sources").tag(nil as CatalogSource?); ForEach(CatalogSource.allCases.filter { draft.availability != .downloadable || $0 != .openLibrary }) { Text($0.rawValue).tag(Optional($0)) } }.accessibilityIdentifier("filters.source")
                 }.listRowBackground(FolioStyle.surface)
                 Section {
                     HStack { numberField("From year", text: $minYear); Text("to").foregroundStyle(FolioStyle.muted); numberField("To year", text: $maxYear) }

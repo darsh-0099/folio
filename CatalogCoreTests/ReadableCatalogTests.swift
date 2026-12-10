@@ -100,6 +100,7 @@ private final class ReadableStub: URLProtocol, @unchecked Sendable {
                 let name = url.path.contains("search.opds") ? "search" : "edition"
                 data = try Data(contentsOf: XCTUnwrap(Bundle.module.url(forResource: name, withExtension: "xml", subdirectory: "Fixtures")))
             } else if url.host == "openstax.org" { data = Data(#"{"meta":{"total_count":0},"items":[]}"#.utf8) }
+            else if url.host == "wolnelektury.pl" { data = Data("[]".utf8) }
             else if url.path.contains("advancedsearch") {
                 data = Data(#"{"response":{"docs":[{"identifier":"licensed","title":"Pride and Prejudice","creator":"Austen, Jane"},{"identifier":"restricted","title":"Pride and Prejudice","creator":["Jane Austen"]}]}}"#.utf8)
             } else {
