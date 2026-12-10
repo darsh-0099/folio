@@ -120,7 +120,9 @@ actor CatalogService {
         if filters.source != nil && filters.source != .openLibrary { next.openLibrary = nil }
         if filters.source != nil && filters.source != .openStax { next.openStax = nil }
         if filters.source != nil && filters.source != .wolneLektury { next.wolneLektury = nil }
-        return CatalogPage(books: Book.deduplicate((received[.gutenberg]?.books ?? []) + (received[.wolneLektury]?.books ?? []) + (received[.openStax]?.books ?? []) + (received[.openLibrary]?.books ?? [])), messages: CatalogSource.allCases.compactMap { received[$0]?.error }, next: next)
+        let orderedSources: [CatalogSource] = [.gutenberg, .wolneLektury, .openStax, .openLibrary]
+        let books = orderedSources.flatMap { received[$0]?.books ?? [] }
+        return CatalogPage(books: Book.deduplicate(books), messages: CatalogSource.allCases.compactMap { received[$0]?.error }, next: next)
     }
     private func verifiedGutenbergSearch(_ query: String, field: String, language: String, cursor: CatalogCursor, filters: CatalogFilters, sort: CatalogSort, continuation: AsyncStream<CatalogUpdate>.Continuation) async -> CatalogUpdate {
         let listing = await gutenbergSearch(query, field: field, language: language, page: cursor.gutenberg, route: cursor.gutenbergRoute, filters: filters, sort: sort)

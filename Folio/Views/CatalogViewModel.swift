@@ -44,7 +44,9 @@ struct CatalogRequest: Equatable {
             if snapshot.source != nil && snapshot.source != .openLibrary { cursor.openLibrary = nil }
             if snapshot.source != nil && snapshot.source != .openStax { cursor.openStax = nil }
             if snapshot.source != nil && snapshot.source != .wolneLektury { cursor.wolneLektury = nil }
-            books = Book.deduplicate((sourceBooks[.gutenberg] ?? []) + (sourceBooks[.wolneLektury] ?? []) + (sourceBooks[.openStax] ?? []) + (sourceBooks[.openLibrary] ?? []))
+            let orderedSources: [CatalogSource] = [.gutenberg, .wolneLektury, .openStax, .openLibrary]
+            let loadedBooks = orderedSources.flatMap { sourceBooks[$0] ?? [] }
+            books = Book.deduplicate(loadedBooks)
             hasMore = cursor.hasMore(for: snapshot.availability)
         }
     }
