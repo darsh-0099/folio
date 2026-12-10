@@ -85,7 +85,7 @@ final class FolioUITests: XCTestCase {
             print("FOLIO CATALOG DIAGNOSTIC: " + app.debugDescription)
             let capture = XCTAttachment(screenshot: app.screenshot()); capture.lifetime = .keepAlways; add(capture)
         }
-        if !found && app.staticTexts.allElementsBoundByIndex.contains(where: {
+        if !found && id.hasPrefix("gutenberg:") && app.staticTexts.allElementsBoundByIndex.contains(where: {
             $0.label.hasPrefix("Project Gutenberg:") && ($0.label.localizedCaseInsensitiveContains("timed out") || $0.label.localizedCaseInsensitiveContains("did not respond in time"))
         }) {
             throw XCTSkip("Live Gutendex timed out. Reader rendering/offline tests run separately; search/download flow is unverified for this run. See attached diagnostics.")
