@@ -4,24 +4,24 @@ Native SwiftUI eBook reader for iPhone, iOS 17+. Bundle ID: `com.folio.reader`.
 
 ## Status
 
-**Folio 1.5 (build 6)** makes Discover and Search readable by default. Each displayed
-free ebook has a confirmed supported file and source rights metadata; general catalog
-records and external loans are kept behind **Filters → Show → Broader catalog**.
-The app checks edition metadata before displaying Gutenberg results, and streams books
-as they pass. Illustrated and compact text-only EPUB options show approximate sizes
-when provided. Network failures still have explicit retry/error states.
+**Folio 1.6 (build 7)** adds Wolne Lektury through its official API, with publisher
+EPUB/PDF downloads, preview checks, attribution and actual edition languages.
+Gutenberg title/author/subject searches now use a bundled SQLite index generated from
+its official CSV export. The December 10 snapshot contains **78,518 text editions**.
+This counts searchable metadata. Download rights and formats are checked before
+results appear in **Free ebooks to read**. A slow remote search request is avoided for
+indexed queries. Empty-query discovery retains online popularity ordering.
 
-**OpenStax** adds openly licensed textbooks as downloadable PDFs through its public
-publisher API. Titles without a file offer **Find a free edition**, checking Gutenberg,
-OpenStax and independently licensed Archive items using title/author/language matching.
-Modern copyrighted books may have no authorized free download. No borrowing, DRM or
-account restrictions are bypassed. See [build 6 notes](docs/RELEASE_BUILD_6.md).
+Titles without a supported file automatically check Gutenberg, Wolne Lektury, OpenStax
+and licensed Archive records for a matching free edition. Polish, Ukrainian, Russian
+and Lithuanian have been added to the language picker. Different known languages stay
+separate when grouping sources. See [build 7 notes](docs/RELEASE_BUILD_7.md) and
+[verified status](docs/STATUS.md) for test evidence and limitations.
 
-The clean arm64 device build, **60 unit/rendering tests**, and **all 5 UI tests** passed
-in [Actions run 47975519430](https://github.com/darsh-0099/folio/actions/runs/47975519430).
-The real compact Gutenberg EPUB download/read/bookmark/relaunch/delete flow passed
-with no skips. **27 catalog-core tests** and **4 packaging tests** also passed.
-See [verified status](docs/STATUS.md) for package checks, source evidence and limitations.
+The clean physical-device build, all **64 native tests**, and all **six UI tests**
+passed in [Actions run 48457957579](https://github.com/darsh-0099/folio/actions/runs/48457957579),
+with zero skips. Both real EPUB download/read/bookmark/relaunch/delete flows passed.
+All **34 catalog tests** and **seven packaging/index tests** passed as well.
 
 Choose Candlelit Reading Room, Vintage Library Card or Rainy Bookshop in Settings.
 Parchment, serif headings, bookplates and clothbound cover fallbacks extend through the
@@ -42,7 +42,8 @@ pass. [Proposed next additions](docs/design/FEATURE_IDEAS.md) are not advertised
 
 1. Open **Actions → iOS device IPA and tests**. Pushes to main trigger it automatically;
    **Run workflow** also starts a build.
-2. The macOS runner installs XcodeGen, resolves Readium 3.5.0, performs a clean Release
+2. The macOS runner builds the Gutenberg SQLite snapshot from the official CSV,
+   installs XcodeGen, resolves Readium 3.5.0, and performs a clean Release
    build for **generic iOS / iphoneos**, checks the arm64 executable and packages it.
 3. Download **Folio-device-unsigned** from the successful run. Unzip the artifact once
    to obtain `Folio.ipa` (do not unzip the IPA). The artifact also includes the generated
@@ -61,6 +62,11 @@ Install Xcode with an iOS SDK and XcodeGen (`brew install xcodegen`), then:
 scripts/build-ipa.sh
 # Output: build/Folio.ipa
 ```
+
+For a direct project build from the Git repository, first run
+`python3 scripts/build-catalog-index.py` to generate `Folio/CatalogData/Gutenberg.sqlite`.
+The complete source ZIP includes a verified snapshot. App builds require network access
+for the catalog export and Swift packages. The catalog uses system SQLite and FTS5.
 
 `project.yml` is the reproducible project source. The generated `Folio.xcodeproj`
 and dependency lockfile are included. `xcodegen generate` recreates the Xcode
@@ -90,12 +96,13 @@ unsigned until SideStore signs it. Never install a simulator `.app` or ZIP of so
 ## Implemented
 
 - Five working tabs: live discovery, filtered search, offline library, activity and settings.
+- Gutenberg SQLite search index and Wolne Lektury publisher EPUB/PDF catalog.
 - Official Gutenberg OPDS public-domain catalog with pre-display edition checks and
   recoverable-error Gutendex fallback; OpenStax publisher API for licensed PDF textbooks;
   Open Library official search/work metadata, covers,
   publication/language/subject information and edition identifiers; Archive metadata/files.
 - Readable-first shelves, explicit broader-catalog mode, access-status badges and a
-  cross-source Find a free edition action with conservative title/author/language matching.
+  automatic cross-source free-edition search with conservative title/author/language matching.
 - Source-attributed details, saved books, download progress/cancel/retry, file checks,
   missing-file recovery, storage usage and deletion.
 - Gutenberg EPUB3-with-images downloads can retry once on its HTTPS distribution
